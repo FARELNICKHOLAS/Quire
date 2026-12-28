@@ -1,0 +1,376 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ==========================================================================
+   Color System — Pure White / Calm Apple Obsidian with Quiet Steel Blue
+   Matches newest_portfolio design pattern: neutral canvas & ink carry 95%
+   of the interface; steel blue (hue 236°) is reserved for focal accents only.
+   ========================================================================== */
+:root {
+  --neutral-0: oklch(1 0 0);
+  --neutral-25: oklch(0.992 0.001 240);
+  --neutral-50: oklch(0.968 0.002 240);
+  --neutral-100: oklch(0.94 0.003 240);
+  --neutral-200: oklch(0.89 0.004 240);
+  --neutral-300: oklch(0.8 0.005 240);
+  --neutral-500: oklch(0.52 0.006 240);
+  --neutral-600: oklch(0.41 0.007 240);
+  --neutral-900: oklch(0.16 0.006 240);
+
+  --steel-50: oklch(0.962 0.014 236);
+  --steel-100: oklch(0.922 0.026 236);
+  --steel-500: oklch(0.55 0.088 236);
+  --steel-600: oklch(0.46 0.086 236);
+  --steel-700: oklch(0.39 0.08 236);
+
+  /* Semantic tokens — Light Mode */
+  --color-bg-canvas: var(--neutral-0);
+  --color-bg-surface: var(--neutral-25);
+  --color-bg-elevated: var(--neutral-0);
+  --color-bg-subtle: var(--neutral-50);
+  --color-bg-hover: var(--neutral-100);
+  --color-bg-glass: oklch(1 0 0 / 0.72);
+
+  --color-text-primary: var(--neutral-900);
+  --color-text-secondary: var(--neutral-600);
+  --color-text-tertiary: var(--neutral-500);
+
+  --color-accent-solid: var(--steel-600);
+  --color-accent-hover: var(--steel-700);
+  --color-accent-on-solid: var(--neutral-0);
+  --color-accent-tint: var(--steel-50);
+  --color-accent-tint-strong: var(--steel-100);
+  --color-accent-ink: var(--steel-600);
+
+  --color-border-subtle: oklch(0.9 0.004 240 / 0.85);
+  --color-border-strong: var(--neutral-300);
+  --color-focus-ring: var(--steel-600);
+
+  --color-ok-ink: oklch(0.45 0.13 155);
+  --color-ok-tint: oklch(0.95 0.03 155);
+  --color-warn-ink: oklch(0.52 0.14 70);
+  --color-warn-tint: oklch(0.96 0.035 80);
+  --color-danger-ink: oklch(0.5 0.16 20);
+  --color-danger-tint: oklch(0.96 0.03 20);
+
+  --shadow-glass:
+    0 1px 2px oklch(0 0 0 / 0.04),
+    0 12px 32px -12px oklch(0.2 0.015 240 / 0.1),
+    inset 0 1px 0 oklch(1 0 0 / 0.9);
+  --shadow-dialog:
+    0 4px 12px oklch(0 0 0 / 0.08),
+    0 24px 48px -14px oklch(0.16 0.02 240 / 0.18);
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  color-scheme: light;
+}
+
+.dark {
+  --color-bg-canvas: oklch(0.115 0.004 240);
+  --color-bg-surface: oklch(0.145 0.005 240);
+  --color-bg-elevated: oklch(0.175 0.006 240);
+  --color-bg-subtle: oklch(0.195 0.006 240);
+  --color-bg-hover: oklch(0.22 0.006 240);
+  --color-bg-glass: oklch(0.15 0.005 240 / 0.72);
+
+  --color-text-primary: oklch(0.965 0.003 240);
+  --color-text-secondary: oklch(0.73 0.006 240);
+  --color-text-tertiary: oklch(0.58 0.006 240);
+
+  --color-accent-solid: oklch(0.7 0.078 236);
+  --color-accent-hover: oklch(0.76 0.08 236);
+  --color-accent-on-solid: oklch(0.12 0.008 240);
+  --color-accent-tint: oklch(0.21 0.02 236);
+  --color-accent-tint-strong: oklch(0.26 0.028 236);
+  --color-accent-ink: oklch(0.76 0.078 236);
+
+  --color-border-subtle: oklch(0.25 0.006 240 / 0.8);
+  --color-border-strong: oklch(0.35 0.008 240);
+  --color-focus-ring: oklch(0.75 0.08 236);
+
+  --color-ok-ink: oklch(0.76 0.12 155);
+  --color-ok-tint: oklch(0.21 0.035 155);
+  --color-warn-ink: oklch(0.8 0.12 78);
+  --color-warn-tint: oklch(0.23 0.04 75);
+  --color-danger-ink: oklch(0.76 0.13 20);
+  --color-danger-tint: oklch(0.22 0.04 20);
+
+  --shadow-glass:
+    0 2px 8px oklch(0 0 0 / 0.35),
+    0 16px 38px -12px oklch(0 0 0 / 0.6),
+    inset 0 1px 0 oklch(1 0 0 / 0.08);
+  --shadow-dialog:
+    0 6px 16px oklch(0 0 0 / 0.45),
+    0 28px 56px -14px oklch(0 0 0 / 0.72);
+
+  color-scheme: dark;
+}
+
+/* 1-frame CSS transition suppression on theme switch */
+.theme-switching,
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}
+
+/* Feathered diagonal theme transition (from newest_portfolio) */
+@media (prefers-reduced-motion: no-preference) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+  }
+
+  ::view-transition-old(root) {
+    z-index: 1;
+  }
+
+  ::view-transition-new(root) {
+    z-index: 2;
+    mask-size: 320% 320%;
+    -webkit-mask-size: 320% 320%;
+    mask-repeat: no-repeat;
+    -webkit-mask-repeat: no-repeat;
+  }
+
+  html[data-theme-dir="to-dark"]::view-transition-new(root) {
+    mask-image: linear-gradient(225deg, #000 0%, #000 36%, transparent 56%, transparent 100%);
+    -webkit-mask-image: linear-gradient(225deg, #000 0%, #000 36%, transparent 56%, transparent 100%);
+  }
+
+  html[data-theme-dir="to-light"]::view-transition-new(root) {
+    mask-image: linear-gradient(45deg, #000 0%, #000 36%, transparent 56%, transparent 100%);
+    -webkit-mask-image: linear-gradient(45deg, #000 0%, #000 36%, transparent 56%, transparent 100%);
+  }
+}
+
+/* ==========================================================================
+   Base Document & Optical Typography
+   ========================================================================== */
+html {
+  font-family: var(--font-sans);
+  font-size: 100%;
+  line-height: 1.55;
+  background-color: var(--color-bg-canvas);
+  color: var(--color-text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-optical-sizing: auto;
+  text-rendering: optimizeLegibility;
+}
+
+body {
+  margin: 0;
+  background-color: var(--color-bg-canvas);
+  color: var(--color-text-primary);
+  overflow-x: clip;
+}
+
+::selection {
+  background-color: var(--color-accent-tint-strong);
+  color: var(--color-text-primary);
+}
+
+:where(a, button, summary, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-focus-ring);
+  outline-offset: 2px;
+}
+
+/* ==========================================================================
+   Role-Based Type Scale (from newest_portfolio, 13px minimum floor)
+   ========================================================================== */
+@layer components {
+  .type-title {
+    font-size: clamp(1.5rem, 1.2vw + 1.15rem, 2rem);
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  .type-h3 {
+    font-size: clamp(1.0625rem, 0.35vw + 0.96rem, 1.25rem);
+    line-height: 1.3;
+    letter-spacing: -0.012em;
+    font-weight: 600;
+    text-wrap: balance;
+  }
+
+  .type-figure {
+    font-size: clamp(1.5rem, 1vw + 1.15rem, 2rem);
+    line-height: 1.15;
+    letter-spacing: -0.02em;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .type-body {
+    font-size: 1rem;
+    line-height: 1.6;
+    text-wrap: pretty;
+  }
+
+  .type-note {
+    font-size: 0.9375rem;
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+
+  /* Strict floor: 13px minimum everywhere */
+  .type-caption {
+    font-size: 0.8125rem;
+    line-height: 1.45;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.container-studio {
+  width: 100%;
+  max-width: 68rem;
+  margin-inline: auto;
+  padding-inline: clamp(1.25rem, 3.5vw, 2.5rem);
+}
+
+/* ==========================================================================
+   Frosted Glass Navbar & Tactile Apple HIG Controls
+   ========================================================================== */
+.navbar-frosted {
+  background-color: oklch(0.99 0.002 240 / 0.72);
+  backdrop-filter: blur(22px) saturate(180%);
+  -webkit-backdrop-filter: blur(22px) saturate(180%);
+  border-bottom: 1px solid oklch(0.18 0.008 240 / 0.07);
+}
+
+.dark .navbar-frosted {
+  background-color: oklch(0.13 0.006 240 / 0.72);
+  border-bottom-color: oklch(1 0 0 / 0.07);
+}
+
+.pressable {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform 150ms var(--ease-out),
+    background-color 160ms ease,
+    color 160ms ease,
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    opacity 160ms ease;
+}
+
+.pressable:not(:disabled):active {
+  transform: scale(0.97);
+}
+
+.btn-primary {
+  background-color: var(--color-accent-solid);
+  color: var(--color-accent-on-solid);
+  box-shadow: 0 1px 2px oklch(0.18 0.04 236 / 0.16);
+}
+
+.btn-secondary {
+  background-color: var(--color-bg-subtle);
+  color: var(--color-text-primary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .btn-primary:hover:not(:disabled) {
+    background-color: var(--color-accent-hover);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    background-color: var(--color-bg-hover);
+  }
+}
+
+.scroll-contain {
+  overscroll-behavior: contain;
+}
+
+/* Minimal slim scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: oklch(0.5 0.006 240 / 0.22) transparent;
+}
+
+/* ==========================================================================
+   CodeMirror 6 — Editorial Studio Canvas (Light & Dark native)
+   ========================================================================== */
+.cm-editor {
+  background: transparent !important;
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--color-text-primary);
+}
+
+.cm-editor.cm-focused {
+  outline: none !important;
+}
+
+.cm-scroller {
+  overflow: auto !important;
+  overscroll-behavior: contain;
+  padding: 20px 0 40px;
+}
+
+.cm-gutters {
+  background: transparent !important;
+  border-right: none !important;
+  color: var(--color-text-tertiary) !important;
+  opacity: 0.55;
+  padding-left: 8px;
+  padding-right: 16px;
+  user-select: none;
+}
+
+.cm-activeLineGutter {
+  background: transparent !important;
+  opacity: 1;
+  color: var(--color-text-secondary) !important;
+}
+
+.cm-activeLine {
+  background: oklch(0.5 0.005 240 / 0.045) !important;
+}
+
+.cm-selectionBackground,
+.cm-editor.cm-focused .cm-selectionBackground {
+  background: var(--color-accent-tint-strong) !important;
+}
+
+.cm-cursor {
+  border-left: 1.5px solid var(--color-accent-solid) !important;
+}
+
+.cm-quire-var {
+  background: var(--color-warn-tint);
+  color: var(--color-warn-ink);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-weight: 500;
+}
+
+.cm-quire-var-filled {
+  background: var(--color-ok-tint);
+  color: var(--color-ok-ink);
+  border-radius: 5px;
+  padding: 1px 6px;
+  font-weight: 500;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
