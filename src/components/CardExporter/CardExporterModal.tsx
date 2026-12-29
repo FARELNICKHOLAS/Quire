@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { toPng } from "html-to-image";
 import { Check, Copy, Download, X } from "lucide-react";
+import { AgentLogo } from "../shared/AgentLogo";
 import { QuireMark } from "../shared/QuireLogo";
 import { AGENT_META, type AgentTarget } from "../../adapters/types";
 import {
@@ -456,14 +457,15 @@ export function CardExporterModal({
                       agents.map((ag) => (
                         <span
                           key={ag}
-                          className="rounded-full px-3 py-1 text-xs font-medium"
+                          className="inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium"
                           style={{
                             backgroundColor: palette.surface,
                             color: palette.ink,
                             border: `1px solid ${palette.border}`,
                           }}
                         >
-                          {AGENT_META[ag].label}
+                          <AgentLogo agent={ag} size={12} />
+                          <span>{AGENT_META[ag].label}</span>
                         </span>
                       ))}
                   </div>
