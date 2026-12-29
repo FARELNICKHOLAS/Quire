@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
-import { motion } from "framer-motion";
+import { AnimatePresence, motion } from "framer-motion";
 import { LogOut, Moon, Plus, RotateCcw, Search, Sun } from "lucide-react";
 import { QuireLogo } from "./shared/QuireLogo";
 
@@ -69,10 +69,13 @@ export function TopNav({
     window.location.href = "/login";
   }
 
-  function toggleTheme() {
+  function toggleTheme(e: MouseEvent<HTMLButtonElement>) {
     const nextDark = !isDark;
     const doc = document as Document & {
-      startViewTransition?: (cb: () => void) => { finished: Promise<void> };
+      startViewTransition?: (cb: () => void) => {
+        ready: Promise<void>;
+        finished: Promise<void>;
+      };
     };
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -82,14 +85,38 @@ export function TopNav({
       return;
     }
 
-    document.documentElement.dataset.themeDir = nextDark ? "to-dark" : "to-light";
+    const rect = e.currentTarget.getBoundingClientRect();
+    const x = rect.left + rect.width / 2;
+    const y = rect.top + rect.height / 2;
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y)
+    );
+
     const vt = doc.startViewTransition(() => {
       flushSync(() => setIsDark(nextDark));
       applyTheme(nextDark);
     });
-    vt.finished.finally(() => {
-      delete document.documentElement.dataset.themeDir;
-    });
+
+    vt.ready
+      .then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${Math.ceil(endRadius)}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 480,
+            easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+            pseudoElement: "::view-transition-new(root)",
+          }
+        );
+      })
+      .catch(() => {
+        // Fallback silently if view transition is interrupted
+      });
   }
 
   return (
@@ -187,11 +214,22 @@ export function TopNav({
             aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
             title={isDark ? "Light mode" : "Dark mode"}
           >
-            {isDark ? (
-              <Sun className="h-4 w-4" strokeWidth={1.75} />
-            ) : (
-              <Moon className="h-4 w-4" strokeWidth={1.75} />
-            )}
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.span
+                key={isDark ? "sun" : "moon"}
+                initial={{ opacity: 0, scale: 0.45, rotate: -30 }}
+                animate={{ opacity: 1, scale: 1, rotate: 0 }}
+                exit={{ opacity: 0, scale: 0.45, rotate: 30 }}
+                transition={{ type: "spring", duration: 0.3, bounce: 0 }}
+                className="inline-flex"
+              >
+                {isDark ? (
+                  <Sun className="h-4 w-4" strokeWidth={1.75} />
+                ) : (
+                  <Moon className="h-4 w-4" strokeWidth={1.75} />
+                )}
+              </motion.span>
+            </AnimatePresence>
           </button>
 
           {canSignOut && (
