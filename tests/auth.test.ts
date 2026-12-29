@@ -7,12 +7,18 @@ import {
   readCookieValue,
   verifyPasscode,
   verifySessionToken,
+  verifyUsername,
 } from "../src/core/auth-cookie";
 
 describe("Quire private deployment auth cookie helper", () => {
   const secret = "test-signing-secret-32-chars-minimum";
 
-  it("verifies passcodes in constant time and rejects mismatches", async () => {
+  it("verifies usernames and passcodes in constant time and rejects mismatches", async () => {
+    expect(await verifyUsername("Farel", "farel")).toBe(true);
+    expect(await verifyUsername("  farel  ", "farel")).toBe(true);
+    expect(await verifyUsername("other", "farel")).toBe(false);
+    expect(await verifyUsername("", "farel")).toBe(false);
+
     expect(await verifyPasscode("my-studio-pass", "my-studio-pass")).toBe(true);
     expect(await verifyPasscode("my-studio-pass", "wrong-pass")).toBe(false);
     expect(await verifyPasscode("", "my-studio-pass")).toBe(false);
