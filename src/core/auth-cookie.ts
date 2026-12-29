@@ -38,6 +38,20 @@ async function hmacSign(message: string, secret: string): Promise<string> {
 }
 
 /**
+ * Constant-time comparison of a candidate username (case-insensitive, trimmed).
+ */
+export async function verifyUsername(
+  candidate: string,
+  expected: string
+): Promise<boolean> {
+  const c = candidate.trim().toLowerCase();
+  const e = expected.trim().toLowerCase();
+  if (!c || !e) return false;
+  const [a, b] = await Promise.all([sha256(c), sha256(e)]);
+  return timingSafeEqualBytes(a, b);
+}
+
+/**
  * Constant-time comparison of a candidate passcode against the configured secret passcode.
  * Compares SHA-256 digests so length differences never leak via timing.
  */
