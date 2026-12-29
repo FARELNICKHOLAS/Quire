@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="166" viewBox="0 0 960 166" fill="none">
+  <rect width="960" height="166" rx="22" fill="#0e0f12"/>
+  <rect x="0.75" y="0.75" width="958.5" height="164.5" rx="21.25" fill="none" stroke="#282c36" stroke-width="1.5"/>
+
+  <line x1="296" y1="83" x2="344" y2="83" stroke="#7da8d6" stroke-width="2" stroke-dasharray="4 4"/>
+  <line x1="616" y1="83" x2="664" y2="83" stroke="#7da8d6" stroke-width="2" stroke-dasharray="4 4"/>
+
+  
+    <g>
+      <rect x="24" y="22" width="272" height="122" rx="18" fill="#16181e" stroke="#282c36"/>
+      <text x="46" y="50" fill="#7da8d6" font-family="JetBrains Mono, ui-monospace, monospace" font-size="12" font-weight="600">01</text>
+      <text x="46" y="78" fill="#f3f4f7" font-family="Inter, -apple-system, sans-serif" font-size="17" font-weight="600" letter-spacing="-0.3">Connect once</text>
+      <text x="46" y="102" fill="#a5aab6" font-family="Inter, -apple-system, sans-serif" font-size="13">1 command or JSON block</text>
+      <text x="46" y="126" fill="#737887" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11.5">Claude  Codex  agy  Cursor</text>
+    </g>
+    <g>
+      <rect x="344" y="22" width="272" height="122" rx="18" fill="#16181e" stroke="#282c36"/>
+      <text x="366" y="50" fill="#7da8d6" font-family="JetBrains Mono, ui-monospace, monospace" font-size="12" font-weight="600">02</text>
+      <text x="366" y="78" fill="#f3f4f7" font-family="Inter, -apple-system, sans-serif" font-size="17" font-weight="600" letter-spacing="-0.3">Ask your agent</text>
+      <text x="366" y="102" fill="#a5aab6" font-family="Inter, -apple-system, sans-serif" font-size="13">Edit skills, add proof, scan</text>
+      <text x="366" y="126" fill="#737887" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11.5">Zero manual form filling</text>
+    </g>
+    <g>
+      <rect x="664" y="22" width="272" height="122" rx="18" fill="#16181e" stroke="#282c36"/>
+      <text x="686" y="50" fill="#7da8d6" font-family="JetBrains Mono, ui-monospace, monospace" font-size="12" font-weight="600">03</text>
+      <text x="686" y="78" fill="#f3f4f7" font-family="Inter, -apple-system, sans-serif" font-size="17" font-weight="600" letter-spacing="-0.3">Inspect in Quire</text>
+      <text x="686" y="102" fill="#a5aab6" font-family="Inter, -apple-system, sans-serif" font-size="13">Diffs, stacks, health, cards</text>
+      <text x="686" y="126" fill="#737887" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11.5">Live disk watch + Git</text>
+    </g>
+</svg>
