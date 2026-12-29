@@ -56,9 +56,9 @@ function toEntryKey(entryId: string): string {
 
 function expandHomePath(p: string, vaultRoot: string): string {
   if (p.startsWith("~/") || p === "~") {
-    return path.join(os.homedir(), p.slice(2));
+    return path.resolve(os.homedir(), p.slice(2));
   }
-  if (path.isAbsolute(p)) return p;
+  if (path.isAbsolute(p)) return path.resolve(p);
   return path.resolve(vaultRoot, p);
 }
 
@@ -202,6 +202,46 @@ function deriveTitle(relPath: string, kind: EntryKind, content: string): string 
     return parts.length >= 2 ? parts[1] : relPath;
   }
   return relPath.split("/").pop() ?? relPath;
+}
+
+export interface VaultEntryRef {
+  id: string;
+  title: string;
+  kind: EntryKind;
+  description?: string;
+  tokensTotal: number;
+  tokensDescription: number;
+  tokensBody: number;
+}
+
+/**
+ * Fast, Git-free vault entry index for instant MCP lookups and stack rendering.
+ */
+export async function listVaultEntryRefs(vaultRoot: string): Promise<VaultEntryRef[]> {
+  const relPaths = [
+    ...(await walkMarkdownFiles(path.join(vaultRoot, "skills"), vaultRoot)),
+    ...(await walkMarkdownFiles(path.join(vaultRoot, "rules"), vaultRoot)),
+    ...(await walkMarkdownFiles(path.join(vaultRoot, "prompts"), vaultRoot)),
+  ];
+
+  return Promise.all(
+    relPaths.map(async (rel) => {
+      const abs = await resolveContainedPath(vaultRoot, rel);
+      const content = await fs.readFile(abs, "utf8");
+      const kind = classifyEntryKind(rel);
+      const parsed = parseFrontmatter(content);
+      const tokens = analyzeEntryTokens(content);
+      return {
+        id: rel,
+        title: deriveTitle(rel, kind, content),
+        kind,
+        description: getFrontmatterString(parsed.data, "description"),
+        tokensTotal: tokens.total,
+        tokensDescription: tokens.description,
+        tokensBody: tokens.body,
+      };
+    })
+  );
 }
 
 export async function writeConfig(
