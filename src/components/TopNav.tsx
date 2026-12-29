@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
+import { motion } from "framer-motion";
 import { Moon, Plus, RotateCcw, Search, Sun } from "lucide-react";
 
 export type StudioSpace = "library" | "stacks" | "sync" | "health";
+
+const TAB_SPRING = { type: "spring" as const, duration: 0.4, bounce: 0 };
 
 interface TopNavProps {
   activeSpace: StudioSpace;
@@ -76,8 +79,7 @@ export function TopNav({
   return (
     <header className="navbar-frosted sticky top-0 z-40 w-full">
       <div className="container-studio flex h-16 items-center justify-between gap-4">
-        {/* Clean Nav Spaces — matches newest_portfolio calm navbar */}
-        <nav aria-label="Main navigation" className="flex items-center gap-1 sm:gap-2">
+        <nav aria-label="Main navigation" className="flex items-center gap-1">
           {SPACES.map((space) => {
             const active = activeSpace === space.id;
             return (
@@ -85,13 +87,20 @@ export function TopNav({
                 key={space.id}
                 type="button"
                 onClick={() => onChangeSpace(space.id)}
-                className={`pressable inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                className={`pressable relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
                   active
-                    ? "bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)]"
+                    ? "text-[var(--color-text-primary)]"
                     : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                 }`}
                 aria-current={active ? "page" : undefined}
               >
+                {active && (
+                  <motion.span
+                    layoutId="nav-active-pill"
+                    transition={TAB_SPRING}
+                    className="absolute inset-0 -z-10 rounded-full bg-[var(--color-bg-subtle)]"
+                  />
+                )}
                 <span>{space.label}</span>
                 {space.id === "health" && healthAlertCount > 0 && (
                   <span
@@ -109,7 +118,6 @@ export function TopNav({
           })}
         </nav>
 
-        {/* Quiet Utility Actions */}
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -119,7 +127,6 @@ export function TopNav({
             title="Search (Ctrl or Cmd + K)"
           >
             <Search className="h-3.5 w-3.5" strokeWidth={1.75} />
-            <span className="hidden sm:inline">Search</span>
             <span className="hidden font-mono text-[var(--color-text-tertiary)] sm:inline">
               ⌘K
             </span>
