@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { motion } from "framer-motion";
 import { Moon, Plus, RotateCcw, Search, Sun } from "lucide-react";
+import { QuireLogo } from "./shared/QuireLogo";
 
 export type StudioSpace = "library" | "stacks" | "sync" | "health";
 
@@ -79,7 +80,17 @@ export function TopNav({
   return (
     <header className="navbar-frosted sticky top-0 z-40 w-full">
       <div className="container-studio flex h-16 items-center justify-between gap-4">
-        <nav aria-label="Main navigation" className="flex items-center gap-1">
+        <div className="flex items-center gap-5">
+          <button
+            type="button"
+            onClick={() => onChangeSpace("library")}
+            className="pressable inline-flex items-center rounded-lg py-1 focus-visible:outline-none"
+            aria-label="Quire Home"
+          >
+            <QuireLogo size={22} />
+          </button>
+
+          <nav aria-label="Main navigation" className="flex items-center gap-1">
           {SPACES.map((space) => {
             const active = activeSpace === space.id;
             return (
@@ -117,6 +128,7 @@ export function TopNav({
             );
           })}
         </nav>
+        </div>
 
         <div className="flex items-center gap-2">
           <button
