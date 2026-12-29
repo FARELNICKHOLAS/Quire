@@ -14,6 +14,7 @@ import {
 } from "../../adapters/types";
 import { composeContextStack, type BundleSourceDoc } from "../../core/recipes";
 import { LocalTestPanel } from "../LocalTest/LocalTestPanel";
+import { AgentLogo } from "../shared/AgentLogo";
 import { AnimatedCopyIcon } from "../shared/AnimatedCopyIcon";
 import { OutcomeBadge, ReceiptAgentPill, formatTimestamp } from "../shared/AgentBadge";
 import { StackFlowDiagram } from "../Visuals/StackFlowDiagram";
@@ -275,7 +276,7 @@ export function StacksView({
                     key={ag}
                     type="button"
                     onClick={() => onBundleAgentChange(ag)}
-                    className={`pressable relative rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
+                    className={`pressable relative inline-flex items-center gap-2 rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
                       active
                         ? "text-[var(--color-accent-ink)]"
                         : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
@@ -288,7 +289,8 @@ export function StacksView({
                         className="absolute inset-0 -z-10 rounded-full bg-[var(--color-accent-tint)]"
                       />
                     )}
-                    {AGENT_META[ag].short}
+                    <AgentLogo agent={ag} size={14} />
+                    <span>{AGENT_META[ag].short}</span>
                   </button>
                 );
               })}
