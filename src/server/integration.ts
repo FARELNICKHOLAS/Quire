@@ -15,8 +15,10 @@ const LOCAL_API_ROUTES: Array<{ pattern: string; entrypoint: string }> = [
   { pattern: "/api/targets", entrypoint: "./src/server/routes/targets.ts" },
   { pattern: "/api/targets/sync", entrypoint: "./src/server/routes/targets-sync.ts" },
   { pattern: "/api/projects", entrypoint: "./src/server/routes/projects.ts" },
+  { pattern: "/api/connectors", entrypoint: "./src/server/routes/connectors.ts" },
   { pattern: "/api/audit", entrypoint: "./src/server/routes/audit.ts" },
   { pattern: "/api/events", entrypoint: "./src/server/routes/events.ts" },
+  { pattern: "/api/local-run", entrypoint: "./src/server/routes/local-run.ts" },
 ];
 
 /**
