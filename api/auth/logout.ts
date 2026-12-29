@@ -1,4 +1,4 @@
-import { buildClearSessionCookieHeader } from "../../src/core/auth-cookie";
+import { buildClearSessionCookieHeader } from "../../src/core/auth-cookie.js";
 
 export async function POST(request: Request): Promise<Response> {
   const isHttps = new URL(request.url).protocol === "https:";
