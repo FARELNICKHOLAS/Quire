@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { toPng } from "html-to-image";
 import { Check, Copy, Download, X } from "lucide-react";
+import { QuireMark } from "../shared/QuireLogo";
 import { AGENT_META, type AgentTarget } from "../../adapters/types";
 import {
   CARD_THEMES,
@@ -467,9 +468,10 @@ export function CardExporterModal({
                       ))}
                   </div>
                   <span
-                    className="text-xs font-medium"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[-0.01em]"
                     style={{ color: palette.subtle }}
                   >
+                    <QuireMark size={15} />
                     Quire
                   </span>
                 </div>
