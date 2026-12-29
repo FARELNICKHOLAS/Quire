@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { X } from "lucide-react";
 import { DemoSnapshotAdapter } from "../adapters/demo-adapter";
 import { HttpVaultAdapter } from "../adapters/http-adapter";
 import {
   AGENT_META,
+  ALL_AGENT_TARGETS,
   type AgentTarget,
   type AuditReport,
   type CreateEntryInput,
@@ -23,7 +24,9 @@ import {
   type VaultAdapter,
   type VaultEntry,
 } from "../adapters/types";
+import { computeWordDiff } from "../core/diff";
 import { formatReceiptSha, getRecipeRuleIds } from "../core/recipes";
+import { CardExporterModal } from "./CardExporter/CardExporterModal";
 import { CommandPalette } from "./Modals/CommandPalette";
 import {
   LogReceiptModal,
@@ -108,7 +111,16 @@ export function Workspace({
   const [paletteOpen, setPaletteOpen] = useState(false);
   const [snapshotModalOpen, setSnapshotModalOpen] = useState(false);
   const [receiptModalOpen, setReceiptModalOpen] = useState(false);
+  const [receiptDefaults, setReceiptDefaults] = useState<{
+    agent?: ReceiptAgent;
+    modelLabel?: string;
+    note?: string;
+  }>({});
   const [newEntryModalOpen, setNewEntryModalOpen] = useState(false);
+  const [cardExporterState, setCardExporterState] = useState<{
+    open: boolean;
+    kind: "stack" | "diff";
+  }>({ open: false, kind: "stack" });
   const [pendingSafeSync, setPendingSafeSync] = useState<{
     status: TargetLinkStatus;
     strategy: "copy" | "symlink";
@@ -611,7 +623,7 @@ export function Workspace({
     showToast("Demo reset");
   }, [adapter, refreshVault, refreshEntryDetails, showToast]);
 
-  // Global keyboard shortcuts (Cmd/Ctrl+K, Cmd/Ctrl+Shift+L, Cmd/Ctrl+Shift+S)
+  // Global keyboard shortcuts (Cmd/Ctrl+K, Cmd/Ctrl+Shift+L, Cmd/Ctrl+Shift+S, Cmd/Ctrl+Shift+E)
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
       const meta = e.metaKey || e.ctrlKey;
@@ -620,7 +632,14 @@ export function Workspace({
         setPaletteOpen((v) => !v);
       } else if (meta && e.shiftKey && e.key.toLowerCase() === "l") {
         e.preventDefault();
+        setReceiptDefaults({});
         setReceiptModalOpen(true);
+      } else if (meta && e.shiftKey && e.key.toLowerCase() === "e") {
+        e.preventDefault();
+        setCardExporterState((prev) => ({
+          open: !prev.open,
+          kind: activeSpace === "stacks" ? "stack" : "diff",
+        }));
       } else if (meta && e.shiftKey && e.key.toLowerCase() === "s") {
         e.preventDefault();
         if (activeDoc?.dirty) setSnapshotModalOpen(true);
@@ -628,7 +647,7 @@ export function Workspace({
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [activeDoc]);
+  }, [activeDoc, activeSpace]);
 
   const activePromptForReceipt = useMemo(() => {
     const p =
@@ -640,7 +659,84 @@ export function Workspace({
     };
   }, [activeRecipe, entries, activeEntry]);
 
+  // Card Exporter live payload data (Stack Card & Prompt Diff Card)
+  const cardData = useMemo(() => {
+    const promptEntry =
+      (customPromptId && entries.find((e) => e.id === customPromptId)) ||
+      (activeRecipe && entries.find((e) => e.id === activeRecipe.prompt)) ||
+      activeEntry;
+
+    const stackItems: Array<{ role: string; name: string; sha: string; tokens: number }> = [];
+    if (promptEntry) {
+      stackItems.push({
+        role: "Prompt",
+        name: promptEntry.title,
+        sha: formatReceiptSha(promptEntry.headSha, promptEntry.dirty),
+        tokens: promptEntry.tokensTotal,
+      });
+    }
+    for (const s of entries.filter((e) => attachedSkillIds.includes(e.id) && e.id !== promptEntry?.id)) {
+      stackItems.push({
+        role: "Skill",
+        name: s.title,
+        sha: formatReceiptSha(s.headSha, s.dirty),
+        tokens: s.tokensTotal,
+      });
+    }
+    for (const r of entries.filter((e) => attachedRuleIds.includes(e.id))) {
+      stackItems.push({
+        role: "Rule",
+        name: r.title,
+        sha: formatReceiptSha(r.headSha, r.dirty),
+        tokens: r.tokensTotal,
+      });
+    }
+
+    const latestContent = activeDoc?.content ?? "";
+    const prevRev = revisions[1] ?? revisions[0];
+    const prevContent = prevRev ? revisionTextCache[prevRev.sha] ?? latestContent : latestContent;
+    const diff = computeWordDiff(prevContent, latestContent);
+
+    const linkedAgents = activeEntry
+      ? ALL_AGENT_TARGETS.filter((ag) => activeEntry.targetStates[ag] === "linked")
+      : [bundleAgent];
+
+    return {
+      stackTitle: activeRecipe?.title ?? promptEntry?.title ?? "Quire Stack",
+      stackSubtitle:
+        activeRecipe?.description ??
+        "Plain-file context stack composed in Quire across your AI coding tools.",
+      stackItems,
+      stackTokens: stackItems.reduce((sum, item) => sum + item.tokens, 0),
+      diffTitle: activeEntry?.title ?? "Revision Diff",
+      diffSubtitle:
+        revisions[0]?.message ?? activeEntry?.description ?? "Word-level revision comparison",
+      diffVersionTag:
+        prevRev && revisions[0]
+          ? `${prevRev.shortSha} to ${revisions[0].shortSha}`
+          : activeEntry?.headSha.slice(0, 7) ?? "HEAD",
+      diffTokens: activeEntry?.tokensTotal ?? 0,
+      diffSpans: diff.spans,
+      diffStats: { added: diff.addedWords, removed: diff.removedWords },
+      agents: linkedAgents.length > 0 ? linkedAgents : [bundleAgent],
+      evidenceSummary: evidence[0]?.caption ?? evidence[0]?.title,
+    };
+  }, [
+    customPromptId,
+    activeRecipe,
+    activeEntry,
+    entries,
+    attachedSkillIds,
+    attachedRuleIds,
+    activeDoc,
+    revisions,
+    revisionTextCache,
+    bundleAgent,
+    evidence,
+  ]);
+
   return (
+    <MotionConfig reducedMotion="user">
     <div className="min-h-dvh bg-[var(--color-bg-canvas)] text-[var(--color-text-primary)]">
       <TopNav
         activeSpace={activeSpace}
@@ -653,7 +749,15 @@ export function Workspace({
       />
 
       <main>
+        <AnimatePresence mode="wait" initial={false}>
         {activeSpace === "library" && (
+          <motion.div
+            key="space-library"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+          >
           <LibraryView
             entries={entries}
             entryContents={entryContents}
@@ -686,6 +790,9 @@ export function Workspace({
               const target = activeEntry.agentOwner ?? bundleAgent;
               void handleSaveEntryToProject(activeEntry.id, target);
             }}
+            onExportDiffCard={() =>
+              setCardExporterState({ open: true, kind: "diff" })
+            }
             onRestoreRevision={handleRestoreRevision}
             onUseInStack={() => {
               if (activeEntry?.kind === "prompt") {
@@ -709,10 +816,21 @@ export function Workspace({
             onAddNote={handleAddNote}
             onAddEvidence={handleAddEvidence}
           />
+          </motion.div>
         )}
 
         {activeSpace === "stacks" && (
+          <motion.div
+            key="space-stacks"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+          >
           <StacksView
+            mode={adapter.mode}
+            sessionToken={sessionToken}
+            config={config}
             entries={entries}
             entryContents={entryContents}
             recipes={recipes}
@@ -731,6 +849,13 @@ export function Workspace({
             onSelectCustomPrompt={(id) => setCustomPromptId(id)}
             onSaveNewStack={handleSaveNewStack}
             onSaveStackToProject={handleSaveStackToProject}
+            onExportStackCard={() =>
+              setCardExporterState({ open: true, kind: "stack" })
+            }
+            onLogLocalReceipt={(modelLabel, note) => {
+              setReceiptDefaults({ agent: "local", modelLabel, note });
+              setReceiptModalOpen(true);
+            }}
             onBundleAgentChange={handleBundleAgentChange}
             onDispatchModeChange={setDispatchMode}
             onToggleSkill={(id) =>
@@ -753,10 +878,20 @@ export function Workspace({
             onCopyStack={handleCopyStack}
             onOpenLogReceipt={() => setReceiptModalOpen(true)}
           />
+          </motion.div>
         )}
 
         {activeSpace === "sync" && (
+          <motion.div
+            key="space-sync"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+          >
           <SyncView
+            mode={adapter.mode}
+            sessionToken={sessionToken}
             config={config}
             entries={entries}
             allTargets={allTargets}
@@ -774,10 +909,19 @@ export function Workspace({
               setActiveSpace("library");
               setLibraryTab("write");
             }}
+            onNotify={(msg) => showToast(msg)}
           />
+          </motion.div>
         )}
 
         {activeSpace === "health" && (
+          <motion.div
+            key="space-health"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+          >
           <HealthView
             audit={audit}
             entries={entries}
@@ -793,7 +937,9 @@ export function Workspace({
               setLibraryTab("compare");
             }}
           />
+          </motion.div>
         )}
+        </AnimatePresence>
       </main>
 
       {/* Modals */}
@@ -822,7 +968,9 @@ export function Workspace({
 
       <LogReceiptModal
         open={receiptModalOpen}
-        defaultAgent={bundleAgent}
+        defaultAgent={receiptDefaults.agent ?? bundleAgent}
+        defaultModelLabel={receiptDefaults.modelLabel ?? ""}
+        defaultNote={receiptDefaults.note ?? ""}
         recipeId={activeRecipe?.id}
         promptRef={lastCopiedMeta?.prompt ?? activePromptForReceipt}
         skillRefs={
@@ -838,8 +986,30 @@ export function Workspace({
             .map((e) => ({ id: e.id, sha: formatReceiptSha(e.headSha, e.dirty) }))
         }
         combinedTokens={lastCopiedMeta?.tokens ?? activeEntry?.tokensTotal ?? 0}
-        onClose={() => setReceiptModalOpen(false)}
+        onClose={() => {
+          setReceiptModalOpen(false);
+          setReceiptDefaults({});
+        }}
         onConfirm={handleCreateReceipt}
+      />
+
+      <CardExporterModal
+        open={cardExporterState.open}
+        initialKind={cardExporterState.kind}
+        stackTitle={cardData.stackTitle}
+        stackSubtitle={cardData.stackSubtitle}
+        stackItems={cardData.stackItems}
+        stackTokens={cardData.stackTokens}
+        diffTitle={cardData.diffTitle}
+        diffSubtitle={cardData.diffSubtitle}
+        diffVersionTag={cardData.diffVersionTag}
+        diffTokens={cardData.diffTokens}
+        diffSpans={cardData.diffSpans}
+        diffStats={cardData.diffStats}
+        agents={cardData.agents}
+        evidenceSummary={cardData.evidenceSummary}
+        onClose={() => setCardExporterState((prev) => ({ ...prev, open: false }))}
+        onExported={(msg) => showToast(msg)}
       />
 
       <NewEntryModal
@@ -893,5 +1063,6 @@ export function Workspace({
         )}
       </AnimatePresence>
     </div>
+    </MotionConfig>
   );
 }
