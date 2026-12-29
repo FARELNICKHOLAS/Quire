@@ -5,6 +5,7 @@ import { ALL_AGENT_TARGETS, AGENT_META, type AgentTarget, type QuireConfig } fro
 import { buildAgentConnectors } from "../../core/connectors";
 import { AgentLogo } from "../shared/AgentLogo";
 import { AnimatedCopyIcon } from "../shared/AnimatedCopyIcon";
+import { ApplePopup } from "../shared/ApplePopup";
 
 const TAB_SPRING = { type: "spring" as const, duration: 0.4, bounce: 0 };
 
@@ -113,6 +114,7 @@ export function GuideView({
       </div>
 
       {/* Visual 3-Step Workflow Diagram */}
+      <ApplePopup delay={0.04}>
       <section className="overflow-hidden rounded-2xl bg-[var(--color-bg-surface)] px-4 py-6 sm:px-6">
         <svg
           viewBox="0 0 880 148"
@@ -227,8 +229,10 @@ export function GuideView({
           ))}
         </svg>
       </section>
+      </ApplePopup>
 
       {/* Step 1: Pick Your Tool & Copy Connect Command */}
+      <ApplePopup delay={0.09}>
       <section className="space-y-5">
         <div className="flex flex-wrap items-center justify-between gap-4">
           <h2 className="type-h3 text-[var(--color-text-primary)]">
@@ -324,6 +328,7 @@ export function GuideView({
           )}
         </div>
       </section>
+      </ApplePopup>
 
       {/* Step 2: Say This To Your Agent (Zero Manual Typing) */}
       <section className="space-y-4">
@@ -332,10 +337,10 @@ export function GuideView({
         </h2>
 
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {AGENT_PLAYBOOK.map((item) => (
+          {AGENT_PLAYBOOK.map((item, idx) => (
+            <ApplePopup key={item.agent} delay={0.12 + idx * 0.04}>
             <div
-              key={item.agent}
-              className="flex flex-col justify-between gap-4 rounded-2xl bg-[var(--color-bg-surface)] p-5"
+              className="apple-hover-lift flex h-full flex-col justify-between gap-4 rounded-2xl bg-[var(--color-bg-surface)] p-5"
             >
               <div className="space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
@@ -362,6 +367,7 @@ export function GuideView({
                 MCP: {item.toolUsed}
               </p>
             </div>
+            </ApplePopup>
           ))}
         </div>
       </section>
