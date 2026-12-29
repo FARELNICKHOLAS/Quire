@@ -322,6 +322,34 @@ export interface VaultWatchEvent {
   entryId?: string;
 }
 
+export type ProjectFileKind = "skill" | "rule" | "prompt" | "doc";
+
+export interface ProjectInstalledFile {
+  relPath: string;
+  title: string;
+  kind: ProjectFileKind;
+  tool: AgentTarget | "shared";
+  description?: string;
+  tokensTotal: number;
+  updatedAt: string;
+  inVault: boolean;
+  content: string;
+}
+
+export interface ProjectScanResult {
+  projectDir: string;
+  projectName: string;
+  scannedAt: string;
+  counts: {
+    total: number;
+    skills: number;
+    rules: number;
+    prompts: number;
+    docs: number;
+  };
+  files: ProjectInstalledFile[];
+}
+
 export interface CreateEntryInput {
   kind: EntryKind;
   slug: string;
@@ -359,6 +387,8 @@ export interface VaultAdapter {
   unlinkTarget(id: string, target: AgentTarget, scope: "global" | "project"): Promise<TargetLinkStatus>;
   setActiveProjectDir(projectDir: string): Promise<QuireConfig>;
   addProjectDir(projectDir: string): Promise<QuireConfig>;
+  scanProject?(projectDir?: string): Promise<ProjectScanResult>;
+  importProjectFile?(projectDir: string, relPath: string): Promise<VaultEntry>;
   runAudit(target?: AgentTarget): Promise<AuditReport>;
   subscribeChanges?(onEvent: (ev: VaultWatchEvent) => void): () => void;
   resetDemo?(): Promise<void>;
