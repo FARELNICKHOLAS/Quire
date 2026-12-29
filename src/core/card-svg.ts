@@ -229,6 +229,13 @@ export function renderCardSvg(payload: CardExportPayload): string {
   ${evidenceSvg}
   ${badgesSvg}
 
-  <text x="${width - pad}" y="${height - 22}" text-anchor="end" font-family="Inter, -apple-system, sans-serif" font-size="12.5" font-weight="500" fill="${t.subtle}">Quire</text>
+  <g transform="translate(${width - pad - 68}, ${height - 36})">
+    <svg width="16" height="16" viewBox="0 0 32 32" fill="none">
+      <path d="M5.5 7.2C5.5 5.43 6.93 4 8.7 4H25.2C26.55 4 27.22 5.63 26.27 6.58L17.4 15.45C16.85 16 16.1 16.3 15.32 16.3H5.5V7.2Z" fill="${t.subtle}" />
+      <path d="M26.5 24.8C26.5 26.57 25.07 28 23.3 28H6.8C5.45 28 4.78 26.37 5.73 25.42L14.6 16.55C15.15 16 15.9 15.7 16.68 15.7H26.5V24.8Z" fill="${t.subtle}" opacity="0.45" />
+      <path d="M16.2 15.7H26.5V19.6L16.2 15.7Z" fill="${t.subtle}" opacity="0.22" />
+    </svg>
+    <text x="22" y="13" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="600" letter-spacing="-0.2" fill="${t.subtle}">Quire</text>
+  </g>
 </svg>`;
 }
