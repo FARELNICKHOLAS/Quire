@@ -53,7 +53,7 @@ export interface JsonRpcResponse {
 
 const SERVER_INFO = {
   name: "quire",
-  version: "0.2.0",
+  version: "1.0.0",
 };
 
 const PROTOCOL_VERSION = "2024-11-05";
