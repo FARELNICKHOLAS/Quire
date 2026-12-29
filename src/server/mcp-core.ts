@@ -28,6 +28,7 @@ import {
   readVaultEntry,
   runLocalAudit,
   saveVaultRecipe,
+  scanProjectDirectory,
   setActiveProjectDirectory,
   syncEntryTarget,
   unlinkEntryTarget,
@@ -498,6 +499,24 @@ export const MCP_TOOLS = [
         },
       },
       required: ["query"],
+    },
+  },
+  {
+    name: "scan_project",
+    description:
+      "Scan a project directory to see every installed AI skill (SKILL.md), standing rule (CLAUDE.md, AGENTS.md, GEMINI.md, .cursor/rules/*.mdc), reusable prompt, and root Markdown file.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        project_dir: {
+          type: "string",
+          description: "Optional project directory path (defaults to Quire's active project folder).",
+        },
+        include_content: {
+          type: "boolean",
+          description: "Include full file contents in the response (default false: returns metadata + paths).",
+        },
+      },
     },
   },
   {
@@ -1428,6 +1447,34 @@ export async function handleMcpRequest(
                 2
               )
             ),
+          };
+        }
+
+        if (toolName === "scan_project") {
+          const projectDir =
+            typeof args.project_dir === "string" ? args.project_dir : undefined;
+          const includeContent = Boolean(args.include_content);
+          const scan = await scanProjectDirectory(vaultRoot, projectDir);
+          const payload = {
+            ...scan,
+            files: scan.files.map((f) =>
+              includeContent
+                ? f
+                : {
+                    relPath: f.relPath,
+                    title: f.title,
+                    kind: f.kind,
+                    tool: f.tool,
+                    description: f.description,
+                    tokensTotal: f.tokensTotal,
+                    inVault: f.inVault,
+                  }
+            ),
+          };
+          return {
+            jsonrpc: "2.0",
+            id,
+            result: okText(JSON.stringify(payload, null, 2)),
           };
         }
 
