@@ -4,6 +4,7 @@ import type { AgentTarget, QuireConfig } from "../../adapters/types";
 import { buildAgentConnectors, type AgentMcpConnector } from "../../core/connectors";
 import { AgentLogo, AgentLogoSvgNode } from "../shared/AgentLogo";
 import { AnimatedCopyIcon } from "../shared/AnimatedCopyIcon";
+import { ApplePopup } from "../shared/ApplePopup";
 
 interface ConnectorWithStatus extends AgentMcpConnector {
   connected?: boolean;
@@ -102,6 +103,7 @@ export function McpConnectPanel({
   return (
     <div className="space-y-8">
       {/* Live MCP Bridge Visualizer */}
+      <ApplePopup delay={0.02}>
       <div className="overflow-hidden rounded-2xl bg-[var(--color-bg-surface)] px-4 py-5 sm:px-6">
         <svg
           viewBox="0 0 880 184"
@@ -239,6 +241,7 @@ export function McpConnectPanel({
           })}
         </svg>
       </div>
+      </ApplePopup>
 
       {/* Compact Agent Tool Surface (17 full read + write MCP tools) */}
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -283,12 +286,12 @@ export function McpConnectPanel({
 
       {/* 4 Tool Connector Cards */}
       <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-        {connectors.map((c) => {
+        {connectors.map((c, idx) => {
           const isJsonTarget = c.configPath.endsWith(".json");
           return (
+            <ApplePopup key={c.target} delay={0.08 + idx * 0.04}>
             <section
-              key={c.target}
-              className="flex flex-col justify-between gap-4 rounded-2xl bg-[var(--color-bg-surface)] p-5"
+              className="apple-hover-lift flex h-full flex-col justify-between gap-4 rounded-2xl bg-[var(--color-bg-surface)] p-5"
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
@@ -387,6 +390,7 @@ export function McpConnectPanel({
                 )}
               </div>
             </section>
+            </ApplePopup>
           );
         })}
       </div>
