@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { flushSync } from "react-dom";
 import { motion } from "framer-motion";
-import { Moon, Plus, RotateCcw, Search, Sun } from "lucide-react";
+import { LogOut, Moon, Plus, RotateCcw, Search, Sun } from "lucide-react";
 import { QuireLogo } from "./shared/QuireLogo";
 
-export type StudioSpace = "library" | "stacks" | "sync" | "health";
+export type StudioSpace = "library" | "stacks" | "sync" | "health" | "guide";
 
 const TAB_SPRING = { type: "spring" as const, duration: 0.4, bounce: 0 };
 
@@ -23,6 +23,7 @@ const SPACES: Array<{ id: StudioSpace; label: string }> = [
   { id: "stacks", label: "Stacks" },
   { id: "sync", label: "Sync" },
   { id: "health", label: "Health" },
+  { id: "guide", label: "Guide" },
 ];
 
 function applyTheme(nextDark: boolean) {
@@ -49,10 +50,24 @@ export function TopNav({
   onResetDemo,
 }: TopNavProps) {
   const [isDark, setIsDark] = useState(true);
+  const [canSignOut, setCanSignOut] = useState(false);
 
   useEffect(() => {
     setIsDark(document.documentElement.classList.contains("dark"));
-  }, []);
+    const host = window.location.hostname;
+    if (mode === "demo-sandbox" && host !== "127.0.0.1" && host !== "localhost") {
+      setCanSignOut(true);
+    }
+  }, [mode]);
+
+  async function handleSignOut() {
+    try {
+      await fetch("/api/auth/logout", { method: "POST", credentials: "same-origin" });
+    } catch {
+      // Redirect to login regardless
+    }
+    window.location.href = "/login";
+  }
 
   function toggleTheme() {
     const nextDark = !isDark;
@@ -178,6 +193,18 @@ export function TopNav({
               <Moon className="h-4 w-4" strokeWidth={1.75} />
             )}
           </button>
+
+          {canSignOut && (
+            <button
+              type="button"
+              onClick={() => void handleSignOut()}
+              className="pressable inline-flex h-9 w-9 items-center justify-center rounded-full text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
+              aria-label="Sign out"
+              title="Lock Quire (Sign out)"
+            >
+              <LogOut className="h-4 w-4" strokeWidth={1.75} />
+            </button>
+          )}
         </div>
       </div>
     </header>
