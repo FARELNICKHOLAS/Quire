@@ -329,6 +329,20 @@ describe("Quire universal full-control MCP connector", () => {
     );
     expect(syncedFile).toContain("CONCURRENTLY");
 
+    // 8b. Scan project folder via MCP to inspect installed skills & Markdown docs
+    await fs.writeFile(path.join(tmpProject, "README.md"), "# Demo Project\n", "utf8");
+    const scanRes = await handleMcpRequest(tmpVault, {
+      jsonrpc: "2.0",
+      id: 155,
+      method: "tools/call",
+      params: { name: "scan_project", arguments: { project_dir: tmpProject } },
+    });
+    const scanObj = JSON.parse(getText(scanRes));
+    expect(scanObj.counts.skills).toBe(1);
+    expect(scanObj.counts.docs).toBe(1);
+    expect(scanObj.files.some((f: { title: string }) => f.title === "sql-safe-migration")).toBe(true);
+    expect(scanObj.files.some((f: { title: string }) => f.title === "README.md")).toBe(true);
+
     // 9. Run deterministic health audit via MCP
     const auditRes = await handleMcpRequest(tmpVault, {
       jsonrpc: "2.0",
