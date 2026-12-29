@@ -8,6 +8,7 @@ import {
   type AuditReport,
   type VaultEntry,
 } from "../../adapters/types";
+import { AgentLogo } from "../shared/AgentLogo";
 import { TriggerOverlapVisual } from "../Visuals/TriggerOverlapVisual";
 
 const TAB_SPRING = { type: "spring" as const, duration: 0.4, bounce: 0 };
@@ -45,7 +46,7 @@ export function HealthView({
                 key={ag}
                 type="button"
                 onClick={() => setSelectedAgent(ag)}
-                className={`pressable relative rounded-full px-3.5 py-1.5 type-caption font-medium transition-colors ${
+                className={`pressable relative inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 type-caption font-medium transition-colors ${
                   active
                     ? "text-[var(--color-accent-ink)]"
                     : "text-[var(--color-text-secondary)]"
@@ -58,7 +59,8 @@ export function HealthView({
                     className="absolute inset-0 -z-10 rounded-full bg-[var(--color-accent-tint)]"
                   />
                 )}
-                {AGENT_META[ag].short}
+                <AgentLogo agent={ag} size={13} />
+                <span>{AGENT_META[ag].short}</span>
               </button>
             );
           })}
@@ -183,7 +185,10 @@ export function HealthView({
                       key={ag}
                       className="pb-4 px-3 text-center type-caption font-medium text-[var(--color-text-secondary)]"
                     >
-                      {AGENT_META[ag].short}
+                      <span className="inline-flex items-center gap-1.5">
+                        <AgentLogo agent={ag} size={13} />
+                        <span>{AGENT_META[ag].short}</span>
+                      </span>
                     </th>
                   ))}
                   <th className="pb-4 ps-4 text-right type-caption font-medium text-[var(--color-text-tertiary)]" />
