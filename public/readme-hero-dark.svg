@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="304" viewBox="0 0 960 304" fill="none">
+  <defs>
+    <radialGradient id="aura-dark" cx="82%" cy="22%" r="58%">
+      <stop offset="0%" stop-color="#7da8d6" stop-opacity="0.18"/>
+      <stop offset="100%" stop-color="#0e0f12" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <rect width="960" height="304" rx="24" fill="#0e0f12"/>
+  <rect width="960" height="304" rx="24" fill="url(#aura-dark)"/>
+  <rect x="0.75" y="0.75" width="958.5" height="302.5" rx="23.25" fill="none" stroke="#282c36" stroke-width="1.5"/>
+
+  <!-- Top Brand Lockup -->
+  <g transform="translate(48, 42) scale(1.12)">
+  <path d="M5.5 7.2C5.5 5.43 6.93 4 8.7 4H25.2C26.55 4 27.22 5.63 26.27 6.58L17.4 15.45C16.85 16 16.1 16.3 15.32 16.3H5.5V7.2Z" fill="#f3f4f7"/>
+  <path d="M26.5 24.8C26.5 26.57 25.07 28 23.3 28H6.8C5.45 28 4.78 26.37 5.73 25.42L14.6 16.55C15.15 16 15.9 15.7 16.68 15.7H26.5V24.8Z" fill="#f3f4f7" opacity="0.45"/>
+  <path d="M16.2 15.7H26.5V19.6L16.2 15.7Z" fill="#f3f4f7" opacity="0.22"/>
+</g>
+  <text x="94" y="67" fill="#f3f4f7" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="24" font-weight="600" letter-spacing="-0.6">Quire</text>
+  <rect x="168" y="47" width="60" height="24" rx="12" fill="#1c2735"/>
+  <text x="198" y="63" text-anchor="middle" fill="#7da8d6" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11.5" font-weight="600">v1.0.0</text>
+
+  <!-- Concise Headline & Sub -->
+  <text x="48" y="132" fill="#f3f4f7" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="34" font-weight="600" letter-spacing="-0.9">One Markdown library for every AI agent.</text>
+  <text x="48" y="168" fill="#a5aab6" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="16">Skills, rules, stacks, proofs, and receipts on disk. Controlled directly via MCP.</text>
+
+  <!-- 4 Original-Color Tool Pills -->
+  
+      <rect x="48" y="218" width="122" height="34" rx="17" fill="#16181e" stroke="#282c36"/>
+      <g transform="translate(60, 227) scale(0.67)"><path d="M12 2.2c.55 0 .95.42 1.02.97l.62 4.86 3.55-3.4c.4-.38 1.04-.36 1.42.04.38.4.36 1.04-.04 1.42l-3.48 3.33 4.84.56c.55.06.95.55.89 1.1-.06.55-.55.95-1.1.89l-4.78-.55 3.12 3.74c.35.42.3 1.05-.13 1.4-.42.35-1.05.3-1.4-.13l-3.08-3.68-.44 4.86c-.05.55-.54.96-1.09.91-.55-.05-.96-.54-.91-1.09l.44-4.82-3.7 3.17c-.42.36-1.05.31-1.41-.11-.36-.42-.31-1.05.11-1.41l3.65-3.12-4.85-.38c-.55-.04-.96-.52-.92-1.07.04-.55.52-.96 1.07-.92l4.84.38-3.25-3.62c-.37-.41-.34-1.04.07-1.41.41-.37 1.04-.34 1.41.07l3.2 3.56.34-4.87c.04-.55.51-.97 1.06-.93l.14.01Z" fill="#D97757"/></g>
+      <text x="82" y="239" fill="#f3f4f7" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12.5" font-weight="500">Claude Code</text>
+      <rect x="180" y="218" width="88" height="34" rx="17" fill="#16181e" stroke="#282c36"/>
+      <g transform="translate(192, 227) scale(0.67)"><path d="M21.05 9.88a4.96 4.96 0 0 0-.43-4.08 5.02 5.02 0 0 0-5.4-2.4A4.96 4.96 0 0 0 11.48 1.7a5.02 5.02 0 0 0-4.79 3.47 4.96 4.96 0 0 0-3.32 2.41 5.02 5.02 0 0 0 .62 5.88 4.96 4.96 0 0 0 .43 4.08 5.02 5.02 0 0 0 5.4 2.4 4.96 4.96 0 0 0 3.74 1.68 5.02 5.02 0 0 0 4.79-3.47 4.96 4.96 0 0 0 3.32-2.41 5.02 5.02 0 0 0-.62-5.86Zm-7.49 10.42a3.72 3.72 0 0 1-2.4-.87l.12-.07 3.98-2.3a.65.65 0 0 0 .33-.56v-5.61l1.68.97a.06.06 0 0 1 .03.05v4.65a3.75 3.75 0 0 1-3.74 3.74Zm-8.04-3.43a3.72 3.72 0 0 1-.45-2.51l.12.07 3.98 2.3a.65.65 0 0 0 .65 0l4.86-2.81v1.94a.06.06 0 0 1-.03.05l-4.02 2.32a3.75 3.75 0 0 1-5.11-1.36Zm-1.04-8.68a3.72 3.72 0 0 1 1.95-1.64v4.73a.65.65 0 0 0 .32.56l4.86 2.81-1.68.97a.06.06 0 0 1-.06 0L5.85 13.3a3.75 3.75 0 0 1-1.37-5.11Zm13.84 3.22-4.86-2.81 1.68-.97a.06.06 0 0 1 .06 0l4.02 2.32a3.74 3.74 0 0 1-.58 6.75v-4.73a.65.65 0 0 0-.32-.56Zm1.67-2.52-.12-.07-3.98-2.3a.65.65 0 0 0-.65 0l-4.86 2.81V7.39a.06.06 0 0 1 .03-.05l4.02-2.32a3.74 3.74 0 0 1 5.56 3.87Zm-10.52 3.46-1.68-.97a.06.06 0 0 1-.03-.05V6.68a3.74 3.74 0 0 1 6.14-2.87l-.12.07-3.98 2.3a.65.65 0 0 0-.33.56v5.61Zm.91-1.97 2.16-1.25 2.17 1.25v2.5l-2.17 1.25-2.16-1.25v-2.5Z" fill="#10A37F"/></g>
+      <text x="214" y="239" fill="#f3f4f7" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12.5" font-weight="500">Codex</text>
+      <rect x="278" y="218" width="112" height="34" rx="17" fill="#16181e" stroke="#282c36"/>
+      <g transform="translate(290, 227) scale(0.67)"><path d="M10.45 3.6C11.12 2.25 12.88 2.25 13.55 3.6L21.3 19.35C21.86 20.49 21.03 21.8 19.76 21.8H16.5C15.84 21.8 15.25 21.41 14.98 20.81L12 14.15L9.02 20.81C8.75 21.41 8.16 21.8 7.5 21.8H4.24C2.97 21.8 2.14 20.49 2.7 19.35L10.45 3.6Z" fill="#4285F4"/><path d="M9.1 17.4C10.8 16.25 13.2 16.25 14.9 17.4L13.75 19.7C12.7 19.12 11.3 19.12 10.25 19.7L9.1 17.4Z" fill="#38BDF8" opacity="0.92"/></g>
+      <text x="312" y="239" fill="#f3f4f7" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12.5" font-weight="500">Antigravity</text>
+      <rect x="400" y="218" width="92" height="34" rx="17" fill="#16181e" stroke="#282c36"/>
+      <g transform="translate(412, 227) scale(0.67)"><path d="M12 2L20.8 7.08L12 12.16L3.2 7.08L12 2Z" fill="#f3f4f7"/><path d="M20.8 7.08V17.24L12 22.32V12.16L20.8 7.08Z" fill="#f3f4f7" opacity="0.62"/><path d="M3.2 7.08L12 12.16V22.32L3.2 17.24V7.08Z" fill="#f3f4f7" opacity="0.34"/></g>
+      <text x="434" y="239" fill="#f3f4f7" font-family="Inter, -apple-system, BlinkMacSystemFont, Segoe UI, sans-serif" font-size="12.5" font-weight="500">Cursor</text>
+
+  <!-- Right Mini Studio Card aligned on pill baseline -->
+  <g transform="translate(656, 186)">
+    <rect width="256" height="74" rx="16" fill="#16181e" stroke="#282c36"/>
+    <text x="18" y="28" fill="#f3f4f7" font-family="Inter, -apple-system, sans-serif" font-size="13" font-weight="600">Quire MCP</text>
+    <rect x="166" y="13" width="74" height="22" rx="11" fill="#152b22"/>
+    <text x="203" y="28" text-anchor="middle" fill="#6ad19f" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11" font-weight="500">18 tools</text>
+    <text x="18" y="54" fill="#a5aab6" font-family="JetBrains Mono, ui-monospace, monospace" font-size="11.5">read  edit  proof  scan  sync</text>
+  </g>
+</svg>
