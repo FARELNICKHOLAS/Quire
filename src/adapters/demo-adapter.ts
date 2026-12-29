@@ -9,6 +9,8 @@ import {
   type EntrySidecar,
   type EvidenceItem,
   type EvidenceUpload,
+  type ProjectInstalledFile,
+  type ProjectScanResult,
   type QuireConfig,
   type Recipe,
   type Revision,
@@ -485,6 +487,121 @@ export class DemoSnapshotAdapter implements VaultAdapter {
 
   async addProjectDir(projectDir: string): Promise<QuireConfig> {
     return this.setActiveProjectDir(projectDir);
+  }
+
+  async scanProject(projectDir?: string): Promise<ProjectScanResult> {
+    const dir = (projectDir || this.state.config.active_project_dir || "D:/Quire").replace(
+      /\\/g,
+      "/"
+    );
+    const projectName = dir.split("/").filter(Boolean).pop() ?? "project";
+    const existingTitles = new Set(
+      this.state.entries.map((e) => e.title.toLowerCase())
+    );
+
+    const sampleFiles: ProjectInstalledFile[] = [
+      {
+        relPath: ".claude/skills/strict-json-review/SKILL.md",
+        title: "strict-json-review",
+        kind: "skill",
+        tool: "claude",
+        description: "Audit a JSON extraction prompt for null fallbacks and schema drift.",
+        tokensTotal: 148,
+        updatedAt: new Date().toISOString(),
+        inVault: existingTitles.has("strict-json-review"),
+        content: this.getCurrentContent(this.state.entries[0]),
+      },
+      {
+        relPath: ".agents/skills/better-motion/SKILL.md",
+        title: "better-motion",
+        kind: "skill",
+        tool: "codex",
+        description: "Decides what should animate with exact duration, easing, and spring recipes.",
+        tokensTotal: 420,
+        updatedAt: new Date().toISOString(),
+        inVault: existingTitles.has("better-motion"),
+        content:
+          "---\nname: better-motion\ndescription: Decides what should animate with exact duration, easing, and spring recipes.\n---\n\n# Motion\n- Press scales to 0.96 over 150ms ease-out.\n- Springs use duration with bounce: 0.\n",
+      },
+      {
+        relPath: ".agents/skills/design-taste-frontend/SKILL.md",
+        title: "design-taste-frontend",
+        kind: "skill",
+        tool: "agy",
+        description: "Anti-slop frontend craft with visual micro-diagrams and quiet micro-interactions.",
+        tokensTotal: 510,
+        updatedAt: new Date().toISOString(),
+        inVault: existingTitles.has("design-taste-frontend"),
+        content:
+          "---\nname: design-taste-frontend\ndescription: Anti-slop frontend craft with visual micro-diagrams and quiet micro-interactions.\n---\n\n# Design Taste\n- Use real visual explanations instead of text walls.\n",
+      },
+      {
+        relPath: "CLAUDE.md",
+        title: "CLAUDE.md",
+        kind: "rule",
+        tool: "claude",
+        tokensTotal: 210,
+        updatedAt: new Date().toISOString(),
+        inVault: existingTitles.has("claude.md"),
+        content: "# Claude Code Rules\n\n## Testing\n- Run vitest after every change.\n",
+      },
+      {
+        relPath: ".cursor/rules/core-conventions.mdc",
+        title: "core-conventions.mdc",
+        kind: "rule",
+        tool: "cursor",
+        description: "Core TypeScript and UI conventions",
+        tokensTotal: 165,
+        updatedAt: new Date().toISOString(),
+        inVault: existingTitles.has("core-conventions.mdc"),
+        content:
+          "---\ndescription: Core TypeScript and UI conventions\nalwaysApply: true\n---\n\n- Keep components deterministic and accessible.\n",
+      },
+      {
+        relPath: "BACKBONE.md",
+        title: "BACKBONE.md",
+        kind: "doc",
+        tool: "shared",
+        tokensTotal: 1280,
+        updatedAt: new Date().toISOString(),
+        inVault: existingTitles.has("backbone.md"),
+        content:
+          "# BACKBONE.md\n\nLocal-first context-stack & run-receipt studio for Claude Code, Codex, Antigravity, and Cursor.\n",
+      },
+    ];
+
+    return {
+      projectDir: dir,
+      projectName,
+      scannedAt: new Date().toISOString(),
+      counts: {
+        total: sampleFiles.length,
+        skills: sampleFiles.filter((f) => f.kind === "skill").length,
+        rules: sampleFiles.filter((f) => f.kind === "rule").length,
+        prompts: sampleFiles.filter((f) => f.kind === "prompt").length,
+        docs: sampleFiles.filter((f) => f.kind === "doc").length,
+      },
+      files: sampleFiles,
+    };
+  }
+
+  async importProjectFile(
+    projectDir: string,
+    relPath: string
+  ): Promise<VaultEntry> {
+    const scan = await this.scanProject(projectDir);
+    const found = scan.files.find((f) => f.relPath === relPath);
+    if (!found) throw new Error(`File not found in project: ${relPath}`);
+    const slug = found.title
+      .toLowerCase()
+      .replace(/\.(md|mdc)$/i, "")
+      .replace(/[^a-z0-9-_]+/g, "-");
+    return this.createEntry({
+      kind: found.kind === "doc" ? "prompt" : found.kind,
+      slug,
+      agentOwner: found.tool === "shared" ? "claude" : found.tool,
+      content: found.content,
+    });
   }
 
   async runAudit(): Promise<AuditReport> {
