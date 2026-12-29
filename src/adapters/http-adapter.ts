@@ -6,6 +6,7 @@ import type {
   EntrySidecar,
   EvidenceItem,
   EvidenceUpload,
+  ProjectScanResult,
   QuireConfig,
   Recipe,
   Revision,
@@ -235,6 +236,21 @@ export class HttpVaultAdapter implements VaultAdapter {
 
   async addProjectDir(projectDir: string): Promise<QuireConfig> {
     return this.setActiveProjectDir(projectDir);
+  }
+
+  async scanProject(projectDir?: string): Promise<ProjectScanResult> {
+    const qs = projectDir ? `?dir=${encodeURIComponent(projectDir)}` : "";
+    return this.requestJson<ProjectScanResult>(`/api/projects/scan${qs}`);
+  }
+
+  async importProjectFile(
+    projectDir: string,
+    relPath: string
+  ): Promise<VaultEntry> {
+    return this.requestJson<VaultEntry>("/api/projects/scan", {
+      method: "POST",
+      body: JSON.stringify({ projectDir, relPath }),
+    });
   }
 
   async runAudit(): Promise<AuditReport> {
