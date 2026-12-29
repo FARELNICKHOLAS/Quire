@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { FolderOpen, FolderPlus, Link2, Save, Unlink } from "lucide-react";
+import { motion } from "framer-motion";
+import { FolderPlus, Link2, Save, Unlink } from "lucide-react";
 import {
   AGENT_META,
   type QuireConfig,
@@ -7,8 +8,14 @@ import {
   type VaultEntry,
 } from "../../adapters/types";
 import { LinkStateBadge } from "../shared/AgentBadge";
+import { SyncTopologyDiagram } from "../Visuals/SyncTopologyDiagram";
+import { McpConnectPanel } from "./McpConnectPanel";
+
+const TAB_SPRING = { type: "spring" as const, duration: 0.4, bounce: 0 };
 
 interface SyncViewProps {
+  mode: "demo-sandbox" | "astro-local";
+  sessionToken: string;
   config: QuireConfig | null;
   entries: VaultEntry[];
   allTargets: TargetLinkStatus[];
@@ -19,9 +26,12 @@ interface SyncViewProps {
   onSyncTarget: (status: TargetLinkStatus, strategy: "copy" | "symlink") => void;
   onUnlinkTarget: (status: TargetLinkStatus) => void;
   onOpenEntry: (entryId: string) => void;
+  onNotify: (msg: string) => void;
 }
 
 export function SyncView({
+  mode,
+  sessionToken,
   config,
   entries,
   allTargets,
@@ -32,251 +42,300 @@ export function SyncView({
   onSyncTarget,
   onUnlinkTarget,
   onOpenEntry,
+  onNotify,
 }: SyncViewProps) {
+  const [syncMode, setSyncMode] = useState<"connect" | "files">("connect");
+  const [focusedEntryId, setFocusedEntryId] = useState<string>(
+    entries[0]?.id ?? "skills/strict-json-review/SKILL.md"
+  );
   const [addingFolder, setAddingFolder] = useState(false);
   const [folderInput, setFolderInput] = useState("");
   const [folderError, setFolderError] = useState<string | null>(null);
 
   const activeDir = config?.active_project_dir ?? "";
   const projectDirs = config?.project_dirs ?? [];
+  const focusedEntry = entries.find((e) => e.id === focusedEntryId) ?? entries[0];
+  const focusedTargets = focusedEntry
+    ? allTargets.filter((t) => t.entryId === focusedEntry.id)
+    : [];
 
   return (
     <div className="container-studio py-8 sm:py-10">
-      <div className="mb-8">
-        <h1 className="type-title text-[var(--color-text-primary)]">Sync</h1>
-        <p className="type-note mt-1.5 max-w-[58ch] text-[var(--color-text-secondary)]">
-          Save or link your skills, rules, and prompts directly inside the project folder where you use them, or into your global home folder.
-        </p>
-      </div>
+      {/* Minimal Header + Connect (MCP) vs Files Switch */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center gap-4">
+          <h1 className="type-title text-[var(--color-text-primary)]">Sync</h1>
 
-      {/* Project Folder & Scope Bar */}
-      <section className="mb-10 space-y-4 rounded-2xl bg-[var(--color-bg-surface)] p-6">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <div className="flex items-center gap-2.5">
-            <FolderOpen className="h-4 w-4 text-[var(--color-accent-ink)]" strokeWidth={1.75} />
-            <h2 className="type-h3 text-[var(--color-text-primary)]">
-              Destination folder
-            </h2>
-          </div>
-
-          <div className="flex items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => onChangeSyncScope("project")}
-              className={`pressable rounded-full px-3.5 py-1.5 type-caption font-medium transition-colors ${
-                syncScope === "project"
-                  ? "btn-primary"
-                  : "bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)]"
-              }`}
-            >
-              Project folder
-            </button>
-            <button
-              type="button"
-              onClick={() => onChangeSyncScope("global")}
-              className={`pressable rounded-full px-3.5 py-1.5 type-caption font-medium transition-colors ${
-                syncScope === "global"
-                  ? "btn-primary"
-                  : "bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)]"
-              }`}
-            >
-              Global home
-            </button>
+          <div className="inline-flex items-center gap-1 rounded-full bg-[var(--color-bg-surface)] p-1">
+            {(
+              [
+                { id: "connect", label: "Connect (MCP)" },
+                { id: "files", label: "Files" },
+              ] as const
+            ).map((tab) => {
+              const active = syncMode === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setSyncMode(tab.id)}
+                  className={`pressable relative rounded-full px-3.5 py-1.5 type-caption font-medium transition-colors ${
+                    active
+                      ? "text-[var(--color-text-primary)]"
+                      : "text-[var(--color-text-secondary)]"
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="sync-mode-pill"
+                      transition={TAB_SPRING}
+                      className="absolute inset-0 -z-10 rounded-full bg-[var(--color-bg-subtle)]"
+                    />
+                  )}
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {syncScope === "project" ? (
-          <div className="space-y-3">
-            <div className="flex flex-wrap items-center gap-2">
-              {projectDirs.map((dir) => {
-                const active = dir === activeDir;
-                const folderName = dir.split(/[\\/]/).filter(Boolean).pop() ?? dir;
-                return (
-                  <button
-                    key={dir}
-                    type="button"
-                    onClick={() => void onSelectProjectDir(dir)}
-                    className={`pressable rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
-                      active
-                        ? "bg-[var(--color-accent-tint)] text-[var(--color-accent-ink)]"
-                        : "bg-[var(--color-bg-canvas)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
-                    }`}
-                    title={dir}
-                  >
-                    {folderName}
-                  </button>
-                );
-              })}
-
-              <button
-                type="button"
-                onClick={() => {
-                  setAddingFolder((v) => !v);
-                  setFolderError(null);
-                }}
-                className="pressable btn-secondary inline-flex items-center gap-1.5 rounded-full py-1.5 ps-3 pe-3.5 type-caption font-medium"
-              >
-                <FolderPlus className="h-3.5 w-3.5" strokeWidth={1.75} />
-                Add folder
-              </button>
-            </div>
-
-            {activeDir && (
-              <p className="font-mono type-caption text-[var(--color-text-tertiary)]">
-                Saving into {activeDir} (Claude skills go to .claude/skills, prompts go to .claude/commands)
-              </p>
-            )}
-
-            {addingFolder && (
-              <form
-                onSubmit={async (e) => {
-                  e.preventDefault();
-                  setFolderError(null);
-                  if (!folderInput.trim()) return;
-                  try {
-                    await onAddProjectDir(folderInput.trim());
-                    setFolderInput("");
-                    setAddingFolder(false);
-                  } catch (err) {
-                    setFolderError(
-                      err instanceof Error ? err.message : "Could not add folder"
-                    );
-                  }
-                }}
-                className="flex flex-wrap items-center gap-2 pt-1"
-              >
-                <input
-                  type="text"
-                  autoFocus
-                  value={folderInput}
-                  onChange={(e) => setFolderInput(e.target.value)}
-                  placeholder="Paste full project path, e.g. D:\my-nextjs-app"
-                  className="min-w-[260px] flex-1 rounded-xl bg-[var(--color-bg-canvas)] px-3.5 py-2 font-mono text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] outline-none"
-                />
+        {syncMode === "files" && (
+          <div className="inline-flex items-center gap-1 rounded-full bg-[var(--color-bg-surface)] p-1">
+            {(
+              [
+                { id: "project", label: "Project folder" },
+                { id: "global", label: "Global home" },
+              ] as const
+            ).map((s) => {
+              const active = syncScope === s.id;
+              return (
                 <button
-                  type="submit"
-                  className="pressable btn-primary rounded-full px-4 py-2 text-sm font-medium"
+                  key={s.id}
+                  type="button"
+                  onClick={() => onChangeSyncScope(s.id)}
+                  className={`pressable relative rounded-full px-3.5 py-1.5 type-caption font-medium transition-colors ${
+                    active
+                      ? "text-[var(--color-accent-ink)]"
+                      : "text-[var(--color-text-secondary)]"
+                  }`}
                 >
-                  Use folder
+                  {active && (
+                    <motion.span
+                      layoutId="sync-scope-pill"
+                      transition={TAB_SPRING}
+                      className="absolute inset-0 -z-10 rounded-full bg-[var(--color-accent-tint)]"
+                    />
+                  )}
+                  {s.label}
                 </button>
-                {folderError && (
-                  <p
-                    className="w-full type-caption"
-                    style={{ color: "var(--color-danger-ink)" }}
-                  >
-                    {folderError}
-                  </p>
-                )}
-              </form>
-            )}
+              );
+            })}
           </div>
-        ) : (
-          <p className="type-caption text-[var(--color-text-secondary)]">
-            Global mode saves skills into your user home folders (~/.claude/skills, ~/.agents/skills, ~/.cursor/skills) so every project sees them automatically.
-          </p>
         )}
-      </section>
+      </div>
 
-      {/* All Vault Entries (Skills, Rules, AND Prompts) */}
-      <div className="space-y-8">
-        {entries.map((entry) => {
-          const targets = allTargets.filter((t) => t.entryId === entry.id);
-          return (
-            <section
-              key={entry.id}
-              className="space-y-4 rounded-2xl bg-[var(--color-bg-surface)] p-6"
+      {syncMode === "connect" ? (
+        <McpConnectPanel
+          mode={mode}
+          sessionToken={sessionToken}
+          config={config}
+          onNotify={onNotify}
+        />
+      ) : (
+        <>
+
+      {/* Project Folder Picker */}
+      {syncScope === "project" && (
+        <div className="mb-6 space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
+            {projectDirs.map((dir) => {
+              const active = dir === activeDir;
+              const name = dir.split(/[\\/]/).filter(Boolean).pop() ?? dir;
+              return (
+                <button
+                  key={dir}
+                  type="button"
+                  onClick={() => void onSelectProjectDir(dir)}
+                  className={`pressable rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
+                    active
+                      ? "bg-[var(--color-accent-tint)] text-[var(--color-accent-ink)]"
+                      : "bg-[var(--color-bg-surface)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                  }`}
+                  title={dir}
+                >
+                  {name}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() => {
+                setAddingFolder((v) => !v);
+                setFolderError(null);
+              }}
+              className="pressable btn-secondary inline-flex items-center gap-1.5 rounded-full py-1.5 ps-3 pe-3.5 type-caption font-medium"
             >
-              <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <div>
-                  <button
-                    type="button"
-                    onClick={() => onOpenEntry(entry.id)}
-                    className="type-h3 text-[var(--color-text-primary)] hover:underline"
-                  >
-                    {entry.title}
-                  </button>
-                  <p className="mt-0.5 font-mono type-caption text-[var(--color-text-tertiary)]">
-                    {entry.id}
-                  </p>
-                </div>
+              <FolderPlus className="h-3.5 w-3.5" strokeWidth={1.75} />
+              Add folder
+            </button>
+          </div>
+
+          {addingFolder && (
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                setFolderError(null);
+                if (!folderInput.trim()) return;
+                try {
+                  await onAddProjectDir(folderInput.trim());
+                  setFolderInput("");
+                  setAddingFolder(false);
+                } catch (err) {
+                  setFolderError(err instanceof Error ? err.message : "Invalid folder");
+                }
+              }}
+              className="flex flex-wrap items-center gap-2"
+            >
+              <input
+                type="text"
+                autoFocus
+                value={folderInput}
+                onChange={(e) => setFolderInput(e.target.value)}
+                placeholder="D:\my-app"
+                className="min-w-[240px] flex-1 max-w-md rounded-full bg-[var(--color-bg-surface)] px-4 py-2 font-mono text-sm text-[var(--color-text-primary)] outline-none"
+              />
+              <button
+                type="submit"
+                className="pressable btn-primary rounded-full px-4 py-2 text-sm font-medium"
+              >
+                Use
+              </button>
+              {folderError && (
+                <p
+                  className="w-full type-caption"
+                  style={{ color: "var(--color-danger-ink)" }}
+                >
+                  {folderError}
+                </p>
+              )}
+            </form>
+          )}
+        </div>
+      )}
+
+      {/* Live Hub-and-Spoke Topology Visualizer */}
+      {focusedEntry && (
+        <div className="mb-8">
+          <SyncTopologyDiagram
+            entryTitle={focusedEntry.title}
+            destinationLabel={syncScope === "project" ? activeDir || "./" : "~/"}
+            targets={focusedTargets}
+          />
+        </div>
+      )}
+
+      {/* Focused File Selector + Clean Target Rows */}
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-12">
+        <aside className="space-y-1 lg:col-span-4">
+          {entries.map((entry) => {
+            const active = entry.id === focusedEntry?.id;
+            return (
+              <button
+                key={entry.id}
+                type="button"
+                onClick={() => setFocusedEntryId(entry.id)}
+                className={`pressable flex w-full items-center justify-between rounded-xl px-3.5 py-2.5 text-left transition-colors ${
+                  active
+                    ? "bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)]"
+                    : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface)]"
+                }`}
+              >
+                <span className="truncate text-sm font-medium">{entry.title}</span>
                 <span className="type-caption capitalize text-[var(--color-text-tertiary)]">
                   {entry.kind}
                 </span>
-              </div>
+              </button>
+            );
+          })}
+        </aside>
 
-              <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
-                {targets.map((st) => (
-                  <div
-                    key={`${st.entryId}:${st.target}`}
-                    className="flex flex-col justify-between gap-3 rounded-xl bg-[var(--color-bg-canvas)] p-4"
-                  >
-                    <div className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-medium text-[var(--color-text-primary)]">
-                          {AGENT_META[st.target].label}
-                        </span>
-                        <LinkStateBadge state={st.state} />
-                      </div>
-                      <p
-                        className="truncate font-mono type-caption text-[var(--color-text-tertiary)]"
-                        title={st.destinationPath}
-                      >
-                        {st.destinationPath}
-                      </p>
-                      {st.driftReason && (
-                        <p
-                          className="type-caption"
-                          style={{ color: "var(--color-warn-ink)" }}
-                        >
-                          {st.driftReason}
-                        </p>
-                      )}
+        {focusedEntry && (
+          <section className="space-y-3 lg:col-span-8">
+            <div className="flex items-baseline justify-between gap-3 pb-1">
+              <button
+                type="button"
+                onClick={() => onOpenEntry(focusedEntry.id)}
+                className="type-h3 text-[var(--color-text-primary)] hover:underline"
+              >
+                {focusedEntry.title}
+              </button>
+              <span className="font-mono type-caption text-[var(--color-text-tertiary)]">
+                {focusedEntry.id}
+              </span>
+            </div>
+
+            <div className="space-y-3">
+              {focusedTargets.map((st) => (
+                <div
+                  key={`${st.entryId}:${st.target}`}
+                  className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-[var(--color-bg-surface)] p-4"
+                >
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex items-center gap-2.5">
+                      <span className="text-sm font-semibold text-[var(--color-text-primary)]">
+                        {AGENT_META[st.target].label}
+                      </span>
+                      <LinkStateBadge state={st.state} />
                     </div>
+                    <p
+                      className="truncate font-mono type-caption text-[var(--color-text-tertiary)]"
+                      title={st.destinationPath}
+                    >
+                      {st.destinationPath}
+                    </p>
+                  </div>
 
-                    <div className="flex flex-wrap justify-end gap-2">
-                      {st.state === "linked" ? (
+                  <div className="flex shrink-0 items-center gap-2">
+                    {st.state === "linked" ? (
+                      <button
+                        type="button"
+                        onClick={() => onUnlinkTarget(st)}
+                        className="pressable inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 type-caption font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-danger-ink)]"
+                      >
+                        <Unlink className="h-3.5 w-3.5" strokeWidth={1.75} />
+                        Unlink
+                      </button>
+                    ) : (
+                      <>
                         <button
                           type="button"
-                          onClick={() => onUnlinkTarget(st)}
-                          className="pressable inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 type-caption font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-danger-ink)]"
+                          onClick={() => onSyncTarget(st, "copy")}
+                          className={`pressable inline-flex items-center gap-1.5 rounded-full py-1.5 ps-3 pe-3.5 type-caption font-medium ${
+                            st.state === "copied-drifted" ? "btn-primary" : "btn-secondary"
+                          }`}
                         >
-                          <Unlink className="h-3.5 w-3.5" strokeWidth={1.75} />
-                          Remove link
+                          <Save className="h-3.5 w-3.5" strokeWidth={1.75} />
+                          {st.state === "copied-drifted" ? "Update" : "Save"}
                         </button>
-                      ) : (
-                        <>
-                          <button
-                            type="button"
-                            onClick={() => onSyncTarget(st, "copy")}
-                            className={`pressable inline-flex items-center gap-1.5 rounded-full py-1.5 ps-3 pe-3.5 type-caption font-medium ${
-                              st.state === "copied-drifted" ? "btn-primary" : "btn-secondary"
-                            }`}
-                            title="Write a pure Markdown copy directly into this folder so it can be committed in that repo"
-                          >
-                            <Save className="h-3.5 w-3.5" strokeWidth={1.75} />
-                            {st.state === "copied-drifted"
-                              ? "Back up and save"
-                              : "Save to folder"}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => onSyncTarget(st, "symlink")}
-                            className="pressable inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 type-caption font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
-                            title="Create a symlink pointing back to your Quire vault"
-                          >
-                            <Link2 className="h-3.5 w-3.5" strokeWidth={1.75} />
-                            Symlink
-                          </button>
-                        </>
-                      )}
-                    </div>
+                        <button
+                          type="button"
+                          onClick={() => onSyncTarget(st, "symlink")}
+                          className="pressable inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 type-caption font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-subtle)] hover:text-[var(--color-text-primary)]"
+                        >
+                          <Link2 className="h-3.5 w-3.5" strokeWidth={1.75} />
+                          Link
+                        </button>
+                      </>
+                    )}
                   </div>
-                ))}
-              </div>
-            </section>
-          );
-        })}
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
+        </>
+      )}
     </div>
   );
 }
