@@ -35,6 +35,7 @@ import {
   SnapshotModal,
 } from "./Modals/StudioModals";
 import { TopNav, type StudioSpace } from "./TopNav";
+import { GuideView } from "./Views/GuideView";
 import { HealthView } from "./Views/HealthView";
 import { LibraryView, type LibraryTab } from "./Views/LibraryView";
 import { StacksView } from "./Views/StacksView";
@@ -936,6 +937,25 @@ export function Workspace({
               setActiveSpace("library");
               setLibraryTab("compare");
             }}
+          />
+          </motion.div>
+        )}
+
+        {activeSpace === "guide" && (
+          <motion.div
+            key="space-guide"
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -6 }}
+            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+          >
+          <GuideView
+            mode={adapter.mode}
+            config={config}
+            onGoToSync={() => setActiveSpace("sync")}
+            onGoToLibrary={() => setActiveSpace("library")}
+            onGoToStacks={() => setActiveSpace("stacks")}
+            onNotify={(msg) => showToast(msg)}
           />
           </motion.div>
         )}
