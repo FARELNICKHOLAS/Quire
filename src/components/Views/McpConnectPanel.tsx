@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Plug, Terminal } from "lucide-react";
 import type { AgentTarget, QuireConfig } from "../../adapters/types";
 import { buildAgentConnectors, type AgentMcpConnector } from "../../core/connectors";
+import { AgentLogo, AgentLogoSvgNode } from "../shared/AgentLogo";
 import { AnimatedCopyIcon } from "../shared/AnimatedCopyIcon";
 
 interface ConnectorWithStatus extends AgentMcpConnector {
@@ -202,8 +203,15 @@ export function McpConnectPanel({
                   }
                   strokeOpacity={c.connected ? "0.45" : "0.9"}
                 />
+                <AgentLogoSvgNode
+                  agent={c.target}
+                  x={578}
+                  y={y - 7.5}
+                  size={15}
+                  color="var(--color-text-primary)"
+                />
                 <text
-                  x="580"
+                  x="602"
                   y={y + 4}
                   fill="var(--color-text-primary)"
                   fontSize="13"
@@ -284,7 +292,12 @@ export function McpConnectPanel({
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="type-h3 text-[var(--color-text-primary)]">{c.label}</h3>
+                  <div className="flex items-center gap-2.5">
+                    <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--color-bg-canvas)] text-[var(--color-text-primary)]">
+                      <AgentLogo agent={c.target} size={17} />
+                    </span>
+                    <h3 className="type-h3 text-[var(--color-text-primary)]">{c.label}</h3>
+                  </div>
                   <span
                     className="rounded-full px-2.5 py-0.5 type-caption font-medium"
                     style={
