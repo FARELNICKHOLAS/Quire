@@ -9,6 +9,7 @@ import {
   type VaultEntry,
 } from "../../adapters/types";
 import { AgentLogo } from "../shared/AgentLogo";
+import { ApplePopup } from "../shared/ApplePopup";
 import { TriggerOverlapVisual } from "../Visuals/TriggerOverlapVisual";
 
 const TAB_SPRING = { type: "spring" as const, duration: 0.4, bounce: 0 };
@@ -69,7 +70,8 @@ export function HealthView({
 
       {/* 3 Big Visual Numbers — Zero sentences */}
       <div className="mb-10 grid grid-cols-1 gap-5 sm:grid-cols-3">
-        <div className="rounded-2xl bg-[var(--color-bg-surface)] p-6">
+        <ApplePopup delay={0.03}>
+        <div className="apple-hover-lift rounded-2xl bg-[var(--color-bg-surface)] p-6">
           <div className="type-figure text-[var(--color-text-primary)]">
             {agentReport.totalAlwaysOnTokens.toLocaleString()}
           </div>
@@ -77,8 +79,10 @@ export function HealthView({
             Always-on tokens ({AGENT_META[selectedAgent].short})
           </p>
         </div>
+        </ApplePopup>
 
-        <div className="rounded-2xl bg-[var(--color-bg-surface)] p-6">
+        <ApplePopup delay={0.075}>
+        <div className="apple-hover-lift rounded-2xl bg-[var(--color-bg-surface)] p-6">
           <div
             className="type-figure"
             style={{
@@ -94,8 +98,10 @@ export function HealthView({
             Skill overlap
           </p>
         </div>
+        </ApplePopup>
 
-        <div className="rounded-2xl bg-[var(--color-bg-surface)] p-6">
+        <ApplePopup delay={0.12}>
+        <div className="apple-hover-lift rounded-2xl bg-[var(--color-bg-surface)] p-6">
           <div
             className="type-figure"
             style={{
@@ -111,6 +117,7 @@ export function HealthView({
             Missing rule
           </p>
         </div>
+        </ApplePopup>
       </div>
 
       <div className="space-y-10">
