@@ -266,7 +266,36 @@ body {
 }
 
 .pressable:not(:disabled):active {
-  transform: scale(0.97);
+  transform: scale(0.96);
+}
+
+/* Continuous linear signal pulse along SVG diagram paths (TasteSkill + better-motion) */
+@keyframes quirePulseFlow {
+  from {
+    stroke-dashoffset: 48;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+.diagram-pulse {
+  stroke-dasharray: 8 40;
+  animation: quirePulseFlow 2.6s linear infinite;
+}
+
+.diagram-pulse-slow {
+  stroke-dasharray: 6 42;
+  animation: quirePulseFlow 3.4s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .diagram-pulse,
+  .diagram-pulse-slow {
+    animation: none;
+    stroke-dasharray: none;
+    opacity: 0.35;
+  }
 }
 
 .btn-primary {
