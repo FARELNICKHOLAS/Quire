@@ -3,6 +3,7 @@ import { motion } from "framer-motion";
 import { FolderPlus, Link2, Save, Unlink } from "lucide-react";
 import {
   AGENT_META,
+  type ProjectScanResult,
   type QuireConfig,
   type TargetLinkStatus,
   type VaultEntry,
@@ -11,6 +12,7 @@ import { LinkStateBadge } from "../shared/AgentBadge";
 import { AgentLogo } from "../shared/AgentLogo";
 import { SyncTopologyDiagram } from "../Visuals/SyncTopologyDiagram";
 import { McpConnectPanel } from "./McpConnectPanel";
+import { ProjectInstalledPanel } from "./ProjectInstalledPanel";
 
 const TAB_SPRING = { type: "spring" as const, duration: 0.4, bounce: 0 };
 
@@ -24,6 +26,8 @@ interface SyncViewProps {
   onChangeSyncScope: (scope: "project" | "global") => void;
   onSelectProjectDir: (dir: string) => Promise<void>;
   onAddProjectDir: (dir: string) => Promise<void>;
+  onScanProject: (projectDir?: string) => Promise<ProjectScanResult>;
+  onImportProjectFile: (projectDir: string, relPath: string) => Promise<void>;
   onSyncTarget: (status: TargetLinkStatus, strategy: "copy" | "symlink") => void;
   onUnlinkTarget: (status: TargetLinkStatus) => void;
   onOpenEntry: (entryId: string) => void;
@@ -40,12 +44,14 @@ export function SyncView({
   onChangeSyncScope,
   onSelectProjectDir,
   onAddProjectDir,
+  onScanProject,
+  onImportProjectFile,
   onSyncTarget,
   onUnlinkTarget,
   onOpenEntry,
   onNotify,
 }: SyncViewProps) {
-  const [syncMode, setSyncMode] = useState<"connect" | "files">("connect");
+  const [syncMode, setSyncMode] = useState<"connect" | "installed" | "files">("connect");
   const [focusedEntryId, setFocusedEntryId] = useState<string>(
     entries[0]?.id ?? "skills/strict-json-review/SKILL.md"
   );
@@ -71,7 +77,8 @@ export function SyncView({
             {(
               [
                 { id: "connect", label: "Connect (MCP)" },
-                { id: "files", label: "Files" },
+                { id: "installed", label: "In Folder" },
+                { id: "files", label: "Sync Files" },
               ] as const
             ).map((tab) => {
               const active = syncMode === tab.id;
@@ -140,6 +147,15 @@ export function SyncView({
           mode={mode}
           sessionToken={sessionToken}
           config={config}
+          onNotify={onNotify}
+        />
+      ) : syncMode === "installed" ? (
+        <ProjectInstalledPanel
+          config={config}
+          onScanProject={onScanProject}
+          onImportProjectFile={onImportProjectFile}
+          onSelectProjectDir={onSelectProjectDir}
+          onAddProjectDir={onAddProjectDir}
           onNotify={onNotify}
         />
       ) : (
