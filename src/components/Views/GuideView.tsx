@@ -51,10 +51,10 @@ const AGENT_PLAYBOOK: Array<{
 ];
 
 const SHORTCUTS: Array<{ keys: string; label: string }> = [
-  { keys: "⌘ / Ctrl + K", label: "Quick jump to any skill, rule, prompt, or stack" },
-  { keys: "⌘ / Ctrl + Shift + S", label: "Save a forward Git version snapshot" },
-  { keys: "⌘ / Ctrl + Shift + L", label: "Log a SHA-pinned run receipt" },
-  { keys: "⌘ / Ctrl + Shift + E", label: "Export a Stack or Diff PNG / SVG card" },
+  { keys: "âŒ˜ / Ctrl + K", label: "Quick jump to any skill, rule, prompt, or stack" },
+  { keys: "âŒ˜ / Ctrl + Shift + S", label: "Save a forward Git version snapshot" },
+  { keys: "âŒ˜ / Ctrl + Shift + L", label: "Log a SHA-pinned run receipt" },
+  { keys: "âŒ˜ / Ctrl + Shift + E", label: "Export a Stack or Diff PNG / SVG card" },
 ];
 
 export function GuideView({
@@ -395,7 +395,7 @@ export function GuideView({
               Run <code className="rounded bg-[var(--color-bg-canvas)] px-1.5 py-0.5 font-mono text-[var(--color-text-primary)]">pnpm dev:local</code> on your machine for live disk watching, real Git commits, and direct project-folder syncing.
             </p>
             <p>
-              The hosted site on <span className="font-mono text-[var(--color-text-primary)]">quire.farelnickholas.space</span> is password-protected for private access and card exports from anywhere.
+              The hosted site on <span className="font-mono text-[var(--color-text-primary)]">quire.farelnickholas.tech</span> is password-protected for private access and card exports from anywhere.
             </p>
           </div>
 
