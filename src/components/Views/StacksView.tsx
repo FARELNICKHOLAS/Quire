@@ -16,6 +16,7 @@ import { composeContextStack, type BundleSourceDoc } from "../../core/recipes";
 import { LocalTestPanel } from "../LocalTest/LocalTestPanel";
 import { AgentLogo } from "../shared/AgentLogo";
 import { AnimatedCopyIcon } from "../shared/AnimatedCopyIcon";
+import { ApplePopup } from "../shared/ApplePopup";
 import { OutcomeBadge, ReceiptAgentPill, formatTimestamp } from "../shared/AgentBadge";
 import { StackFlowDiagram } from "../Visuals/StackFlowDiagram";
 
@@ -251,7 +252,7 @@ export function StacksView({
       )}
 
       {/* Live Visual Flow Diagram — explains what Stacks does at a single glance */}
-      <div className="mb-8">
+      <ApplePopup delay={0.03} className="mb-8">
         <StackFlowDiagram
           promptName={basePromptEntry?.title ?? "prompt.md"}
           skillCount={attachedSkillIds.length}
@@ -260,7 +261,7 @@ export function StacksView({
           dispatchMode={dispatchMode}
           combinedTokens={composed?.combinedTokens ?? 0}
         />
-      </div>
+      </ApplePopup>
 
       <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
         {/* Left: Interactive Lanes */}
