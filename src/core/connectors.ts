@@ -55,7 +55,7 @@ export function buildAgentConnectors(params: {
       configPath: `${project}/.mcp.json`,
       cliCommand: `claude mcp add quire -- node "${mcpBin}" "${vault}"`,
       jsonSnippet: standardJson,
-      examplePrompt: `Use my strict-json-review skill from Quire on this file`,
+      examplePrompt: `Edit my strict-json-review skill in Quire and attach before/after proof`,
     },
     {
       target: "codex",
@@ -64,7 +64,7 @@ export function buildAgentConnectors(params: {
       configPath: "~/.codex/config.toml",
       cliCommand: `codex mcp add quire -- node "${mcpBin}" "${vault}"`,
       jsonSnippet: `[mcp_servers.quire]\ncommand = "node"\nargs = ["${mcpBin}", "${vault}"]`,
-      examplePrompt: `Run my pr-review-strict stack from Quire`,
+      examplePrompt: `Create a new skill in Quire, bundle it into a stack, and sync to this folder`,
     },
     {
       target: "agy",
@@ -72,7 +72,7 @@ export function buildAgentConnectors(params: {
       method: "json",
       configPath: "~/.gemini/antigravity/mcp_config.json",
       jsonSnippet: standardJson,
-      examplePrompt: `Read my strict-json-review skill from Quire and check this output`,
+      examplePrompt: `Run my pr-review-strict stack from Quire, then log the receipt and pin a note`,
     },
     {
       target: "cursor",
@@ -80,7 +80,7 @@ export function buildAgentConnectors(params: {
       method: "json",
       configPath: `${project}/.cursor/mcp.json`,
       jsonSnippet: standardJson,
-      examplePrompt: `Use the Quire pr-review-strict stack on this diff`,
+      examplePrompt: `Audit my Quire rules and fill the missing section into Cursor rules`,
     },
   ];
 }
