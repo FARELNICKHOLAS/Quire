@@ -16,6 +16,7 @@ import {
 import { computeWordDiff } from "../../core/diff";
 import { analyzeEntryTokens } from "../../core/tokens";
 import { MarkdownEditor } from "../Editor/MarkdownEditor";
+import { AgentLogo } from "../shared/AgentLogo";
 import { AnimatedCopyIcon } from "../shared/AnimatedCopyIcon";
 import { AgentPill, OutcomeBadge, formatShortDate } from "../shared/AgentBadge";
 
@@ -261,9 +262,18 @@ export function LibraryView({
                       : "text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-surface)] hover:text-[var(--color-text-primary)]"
                   }`}
                 >
-                  <div className="flex items-baseline justify-between gap-3">
-                    <span className="truncate text-[15px] font-medium">
-                      {entry.title}
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="flex min-w-0 items-center gap-2">
+                      {entry.agentOwner && (
+                        <AgentLogo
+                          agent={entry.agentOwner}
+                          size={14}
+                          className="text-[var(--color-text-secondary)]"
+                        />
+                      )}
+                      <span className="truncate text-[15px] font-medium">
+                        {entry.title}
+                      </span>
                     </span>
                     <span className="shrink-0 font-mono type-caption text-[var(--color-text-tertiary)] tabular-nums">
                       {entry.tokensTotal}t
