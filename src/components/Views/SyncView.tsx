@@ -8,6 +8,7 @@ import {
   type VaultEntry,
 } from "../../adapters/types";
 import { LinkStateBadge } from "../shared/AgentBadge";
+import { AgentLogo } from "../shared/AgentLogo";
 import { SyncTopologyDiagram } from "../Visuals/SyncTopologyDiagram";
 import { McpConnectPanel } from "./McpConnectPanel";
 
@@ -282,6 +283,7 @@ export function SyncView({
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex items-center gap-2.5">
+                      <AgentLogo agent={st.target} size={15} className="text-[var(--color-text-primary)]" />
                       <span className="text-sm font-semibold text-[var(--color-text-primary)]">
                         {AGENT_META[st.target].label}
                       </span>
