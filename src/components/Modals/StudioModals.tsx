@@ -35,10 +35,10 @@ function ModalShell({
           onMouseDown={onClose}
         >
           <motion.div
-            initial={{ opacity: 0, transform: "scale(0.96)" }}
+            initial={{ opacity: 0, transform: "scale(0.98)" }}
             animate={{ opacity: 1, transform: "scale(1)" }}
-            exit={{ opacity: 0, transform: "scale(0.96)" }}
-            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+            exit={{ opacity: 0, transform: "scale(0.99)" }}
+            transition={{ duration: 0.2, ease: [0.23, 1, 0.32, 1] }}
             className="scroll-contain max-h-[85vh] w-full max-w-md overflow-y-auto rounded-2xl bg-[var(--color-bg-elevated)] p-6"
             style={{ boxShadow: "var(--shadow-dialog)" }}
             onMouseDown={(e) => e.stopPropagation()}
@@ -130,6 +130,8 @@ export function SnapshotModal({
 export function LogReceiptModal({
   open,
   defaultAgent,
+  defaultModelLabel = "",
+  defaultNote = "",
   recipeId,
   promptRef,
   skillRefs,
@@ -139,7 +141,9 @@ export function LogReceiptModal({
   onConfirm,
 }: {
   open: boolean;
-  defaultAgent: AgentTarget;
+  defaultAgent: ReceiptAgent;
+  defaultModelLabel?: string;
+  defaultNote?: string;
   recipeId?: string;
   promptRef: { id: string; sha: string };
   skillRefs: Array<{ id: string; sha: string }>;
@@ -154,17 +158,18 @@ export function LogReceiptModal({
   }) => Promise<void>;
 }) {
   const [agent, setAgent] = useState<ReceiptAgent>(defaultAgent);
-  const [modelLabel, setModelLabel] = useState("");
+  const [modelLabel, setModelLabel] = useState(defaultModelLabel);
   const [outcome, setOutcome] = useState<ReceiptOutcome>("pass");
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(defaultNote);
 
   React.useEffect(() => {
     if (open) {
       setAgent(defaultAgent);
+      setModelLabel(defaultModelLabel);
       setOutcome("pass");
-      setNote("");
+      setNote(defaultNote);
     }
-  }, [open, defaultAgent]);
+  }, [open, defaultAgent, defaultModelLabel, defaultNote]);
 
   return (
     <ModalShell open={open} title="Log a run receipt" onClose={onClose}>
