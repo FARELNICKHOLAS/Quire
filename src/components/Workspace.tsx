@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AnimatePresence, MotionConfig, motion } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "framer-motion";
 import { X } from "lucide-react";
+import { APPLE_EASE, APPLE_SPRING } from "./shared/ApplePopup";
 import { DemoSnapshotAdapter } from "../adapters/demo-adapter";
 import { HttpVaultAdapter } from "../adapters/http-adapter";
 import {
@@ -63,6 +64,20 @@ export function Workspace({
         : new DemoSnapshotAdapter();
   }
   const adapter = adapterRef.current;
+  const reduced = useReducedMotion();
+  const spaceMotion = reduced
+    ? {
+        initial: { opacity: 0 },
+        animate: { opacity: 1 },
+        exit: { opacity: 0 },
+        transition: { duration: 0.14 },
+      }
+    : {
+        initial: { opacity: 0, y: 10, scale: 0.99, filter: "blur(3px)" },
+        animate: { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" },
+        exit: { opacity: 0, y: -6, scale: 0.995, filter: "blur(2px)" },
+        transition: { duration: 0.24, ease: APPLE_EASE },
+      };
 
   const [activeSpace, setActiveSpace] = useState<StudioSpace>("library");
   const [libraryTab, setLibraryTab] = useState<LibraryTab>("write");
@@ -752,13 +767,7 @@ export function Workspace({
       <main>
         <AnimatePresence mode="wait" initial={false}>
         {activeSpace === "library" && (
-          <motion.div
-            key="space-library"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-          >
+          <motion.div key="space-library" {...spaceMotion}>
           <LibraryView
             entries={entries}
             entryContents={entryContents}
@@ -821,13 +830,7 @@ export function Workspace({
         )}
 
         {activeSpace === "stacks" && (
-          <motion.div
-            key="space-stacks"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-          >
+          <motion.div key="space-stacks" {...spaceMotion}>
           <StacksView
             mode={adapter.mode}
             sessionToken={sessionToken}
@@ -883,13 +886,7 @@ export function Workspace({
         )}
 
         {activeSpace === "sync" && (
-          <motion.div
-            key="space-sync"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-          >
+          <motion.div key="space-sync" {...spaceMotion}>
           <SyncView
             mode={adapter.mode}
             sessionToken={sessionToken}
@@ -916,13 +913,7 @@ export function Workspace({
         )}
 
         {activeSpace === "health" && (
-          <motion.div
-            key="space-health"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-          >
+          <motion.div key="space-health" {...spaceMotion}>
           <HealthView
             audit={audit}
             entries={entries}
@@ -942,13 +933,7 @@ export function Workspace({
         )}
 
         {activeSpace === "guide" && (
-          <motion.div
-            key="space-guide"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
-            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-          >
+          <motion.div key="space-guide" {...spaceMotion}>
           <GuideView
             mode={adapter.mode}
             config={config}
@@ -1046,17 +1031,28 @@ export function Workspace({
         }}
       />
 
-      {/* Quiet Toast Notification */}
+      {/* Apple Glass Floating Toast */}
       <AnimatePresence>
         {toast && (
           <motion.div
             key={toast.id}
-            initial={{ opacity: 0, transform: "translateY(12px)" }}
-            animate={{ opacity: 1, transform: "translateY(0px)" }}
-            exit={{ opacity: 0, transform: "translateY(8px)" }}
-            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-            className="fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full bg-[var(--color-bg-elevated)] py-2.5 ps-5 pe-3 text-sm text-[var(--color-text-primary)]"
-            style={{ boxShadow: "var(--shadow-dialog)" }}
+            initial={
+              reduced
+                ? { opacity: 0 }
+                : { opacity: 0, y: 20, scale: 0.94, filter: "blur(3px)" }
+            }
+            animate={
+              reduced
+                ? { opacity: 1 }
+                : { opacity: 1, y: 0, scale: 1, filter: "blur(0px)" }
+            }
+            exit={
+              reduced
+                ? { opacity: 0 }
+                : { opacity: 0, y: 10, scale: 0.97, filter: "blur(2px)" }
+            }
+            transition={reduced ? { duration: 0.14 } : APPLE_SPRING}
+            className="apple-dialog-glass fixed bottom-6 left-1/2 z-50 flex -translate-x-1/2 items-center gap-3 rounded-full py-2.5 ps-5 pe-3 text-sm text-[var(--color-text-primary)]"
           >
             <span>{toast.message}</span>
             {toast.actionLabel && toast.onAction && (
