@@ -5,6 +5,7 @@ import {
   type AgentTarget,
   type TargetLinkStatus,
 } from "../../adapters/types";
+import { AgentLogoSvgNode } from "../shared/AgentLogo";
 
 interface SyncTopologyDiagramProps {
   entryTitle: string;
@@ -163,8 +164,15 @@ export function SyncTopologyDiagram({
                 }
                 strokeOpacity={isLinked || isDrifted ? "0.45" : "0.9"}
               />
+              <AgentLogoSvgNode
+                agent={ag}
+                x={564}
+                y={y - 8}
+                size={16}
+                color="var(--color-text-primary)"
+              />
               <text
-                x="566"
+                x="590"
                 y={y + 5}
                 fill="var(--color-text-primary)"
                 fontSize="13.5"
