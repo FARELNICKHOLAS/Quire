@@ -5,9 +5,10 @@ import {
   type ReceiptAgent,
   type ReceiptOutcome,
 } from "../../adapters/types";
+import { AgentLogo } from "./AgentLogo";
 
 /**
- * Clean typographic agent badge (no dot indicators, no middots, no em-dashes).
+ * Clean agent pill with authentic tool logo (Claude, Codex, Antigravity, Cursor).
  */
 export function AgentPill({
   agent,
@@ -23,14 +24,15 @@ export function AgentPill({
   const meta = AGENT_META[agent];
   return (
     <span
-      className={`inline-flex items-center whitespace-nowrap rounded-full px-2.5 py-0.5 type-caption font-medium select-none ${
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 type-caption font-medium select-none ${
         active
           ? "bg-[var(--color-bg-subtle)] text-[var(--color-text-primary)]"
           : "text-[var(--color-text-tertiary)] opacity-55"
       } ${className}`}
       title={meta.label}
     >
-      {compact ? meta.short : meta.label}
+      <AgentLogo agent={agent} size={13} />
+      <span>{compact ? meta.short : meta.label}</span>
     </span>
   );
 }
