@@ -2,7 +2,7 @@ import {
   buildSessionCookieHeader,
   createSessionToken,
   verifyPasscode,
-} from "../../src/core/auth-cookie";
+} from "../../src/core/auth-cookie.js";
 
 export async function POST(request: Request): Promise<Response> {
   const expected = process.env.QUIRE_PASSCODE;
