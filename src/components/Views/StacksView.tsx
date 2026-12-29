@@ -1,19 +1,29 @@
 import { useMemo, useState } from "react";
-import { Check, ClipboardCopy, Plus, ReceiptText, Save } from "lucide-react";
+import { motion } from "framer-motion";
+import { Plus, ReceiptText, Save } from "lucide-react";
 import {
   AGENT_META,
   ALL_AGENT_TARGETS,
   type AgentTarget,
   type DispatchMode,
   type EntrySidecar,
+  type QuireConfig,
   type Recipe,
   type UsageReceipt,
   type VaultEntry,
 } from "../../adapters/types";
 import { composeContextStack, type BundleSourceDoc } from "../../core/recipes";
+import { LocalTestPanel } from "../LocalTest/LocalTestPanel";
+import { AnimatedCopyIcon } from "../shared/AnimatedCopyIcon";
 import { OutcomeBadge, ReceiptAgentPill, formatTimestamp } from "../shared/AgentBadge";
+import { StackFlowDiagram } from "../Visuals/StackFlowDiagram";
+
+const TAB_SPRING = { type: "spring" as const, duration: 0.4, bounce: 0 };
 
 interface StacksViewProps {
+  mode: "demo-sandbox" | "astro-local";
+  sessionToken: string;
+  config: QuireConfig | null;
   entries: VaultEntry[];
   entryContents: Record<string, string>;
   recipes: Recipe[];
@@ -32,6 +42,8 @@ interface StacksViewProps {
   onSelectCustomPrompt: (entryId: string) => void;
   onSaveNewStack: (title: string) => Promise<void>;
   onSaveStackToProject: () => Promise<void>;
+  onExportStackCard?: () => void;
+  onLogLocalReceipt: (modelLabel: string, outputSummary: string) => void;
   onBundleAgentChange: (ag: AgentTarget) => void;
   onDispatchModeChange: (m: DispatchMode) => void;
   onToggleSkill: (id: string) => void;
@@ -51,6 +63,9 @@ interface StacksViewProps {
 }
 
 export function StacksView({
+  mode,
+  sessionToken,
+  config,
   entries,
   entryContents,
   recipes,
@@ -69,6 +84,8 @@ export function StacksView({
   onSelectCustomPrompt,
   onSaveNewStack,
   onSaveStackToProject,
+  onExportStackCard,
+  onLogLocalReceipt,
   onBundleAgentChange,
   onDispatchModeChange,
   onToggleSkill,
@@ -163,16 +180,11 @@ export function StacksView({
 
   return (
     <div className="container-studio py-8 sm:py-10">
-      <div className="mb-8">
+      {/* Minimal Header + Preset Pills */}
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-4">
         <h1 className="type-title text-[var(--color-text-primary)]">Stacks</h1>
-        <p className="type-note mt-1.5 max-w-[56ch] text-[var(--color-text-secondary)]">
-          Combine a prompt, skill, and rules for one AI tool, fill in the blanks, copy it, and log whether the run worked.
-        </p>
-      </div>
 
-      {/* Stack Preset Selector + New Stack */}
-      <div className="mb-8 space-y-3">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {recipes.map((r) => {
             const active = !customPromptId && activeRecipe?.id === r.id;
             return (
@@ -180,12 +192,19 @@ export function StacksView({
                 key={r.id}
                 type="button"
                 onClick={() => onSelectRecipe(r.id)}
-                className={`pressable rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                className={`pressable relative rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors ${
                   active
-                    ? "btn-primary"
-                    : "bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-hover)] hover:text-[var(--color-text-primary)]"
+                    ? "text-[var(--color-text-primary)]"
+                    : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                 }`}
               >
+                {active && (
+                  <motion.span
+                    layoutId="stack-preset-pill"
+                    transition={TAB_SPRING}
+                    className="absolute inset-0 -z-10 rounded-full bg-[var(--color-bg-subtle)]"
+                  />
+                )}
                 {r.title}
               </button>
             );
@@ -193,72 +212,62 @@ export function StacksView({
           <button
             type="button"
             onClick={() => setCreatingStack((v) => !v)}
-            className="pressable btn-secondary inline-flex items-center gap-1.5 rounded-full py-2 ps-3.5 pe-4 text-sm font-medium"
+            className="pressable btn-secondary inline-flex items-center gap-1.5 rounded-full py-1.5 ps-3 pe-3.5 type-caption font-medium"
           >
-            <Plus className="h-4 w-4" strokeWidth={1.75} />
-            Save as Stack
+            <Plus className="h-3.5 w-3.5" strokeWidth={1.75} />
+            Save Stack
           </button>
         </div>
+      </div>
 
-        {creatingStack && (
-          <form
-            onSubmit={async (e) => {
-              e.preventDefault();
-              if (!newStackTitle.trim()) return;
-              await onSaveNewStack(newStackTitle.trim());
-              setNewStackTitle("");
-              setCreatingStack(false);
-            }}
-            className="flex flex-wrap items-center gap-2"
+      {creatingStack && (
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            if (!newStackTitle.trim()) return;
+            await onSaveNewStack(newStackTitle.trim());
+            setNewStackTitle("");
+            setCreatingStack(false);
+          }}
+          className="mb-6 flex flex-wrap items-center gap-2"
+        >
+          <input
+            type="text"
+            autoFocus
+            required
+            value={newStackTitle}
+            onChange={(e) => setNewStackTitle(e.target.value)}
+            placeholder="Stack name..."
+            className="min-w-[220px] flex-1 max-w-sm rounded-full bg-[var(--color-bg-surface)] px-4 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] outline-none"
+          />
+          <button
+            type="submit"
+            className="pressable btn-primary rounded-full px-4 py-2 text-sm font-medium"
           >
-            <input
-              type="text"
-              autoFocus
-              required
-              value={newStackTitle}
-              onChange={(e) => setNewStackTitle(e.target.value)}
-              placeholder="Name this stack, e.g. Claude API Review"
-              className="min-w-[240px] flex-1 max-w-md rounded-xl bg-[var(--color-bg-surface)] px-4 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] outline-none"
-            />
-            <button
-              type="submit"
-              className="pressable btn-primary rounded-full px-4 py-2 text-sm font-medium"
-            >
-              Save
-            </button>
-          </form>
-        )}
+            Save
+          </button>
+        </form>
+      )}
+
+      {/* Live Visual Flow Diagram — explains what Stacks does at a single glance */}
+      <div className="mb-8">
+        <StackFlowDiagram
+          promptName={basePromptEntry?.title ?? "prompt.md"}
+          skillCount={attachedSkillIds.length}
+          ruleCount={attachedRuleIds.length}
+          targetAgent={bundleAgent}
+          dispatchMode={dispatchMode}
+          combinedTokens={composed?.combinedTokens ?? 0}
+        />
       </div>
 
       <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-12">
-        {/* Left: Simple Composer Steps */}
-        <div className="space-y-8 lg:col-span-7">
-          {/* Base Prompt Picker */}
-          {promptsList.length > 0 && (
-            <section className="space-y-2.5">
-              <h2 className="type-h3 text-[var(--color-text-primary)]">
-                Base prompt
-              </h2>
-              <select
-                value={basePromptEntry?.id ?? ""}
-                onChange={(e) => e.target.value && onSelectCustomPrompt(e.target.value)}
-                aria-label="Choose base prompt"
-                className="w-full rounded-xl bg-[var(--color-bg-surface)] px-4 py-2.5 text-sm text-[var(--color-text-primary)] outline-none"
-              >
-                {promptsList.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.title}
-                  </option>
-                ))}
-              </select>
-            </section>
-          )}
-          {/* 1. Pick AI Tool */}
+        {/* Left: Interactive Lanes */}
+        <div className="space-y-7 lg:col-span-7">
+          {/* Target AI Tool with sliding pill */}
           <section className="space-y-3">
-            <h2 className="type-h3 text-[var(--color-text-primary)]">
-              Which AI tool are you pasting into?
-            </h2>
-            <div className="flex flex-wrap gap-2">
+            <h2 className="type-h3 text-[var(--color-text-primary)]">Target</h2>
+            <div className="inline-flex flex-wrap items-center gap-1 rounded-full bg-[var(--color-bg-surface)] p-1">
               {ALL_AGENT_TARGETS.map((ag) => {
                 const active = bundleAgent === ag;
                 return (
@@ -266,77 +275,53 @@ export function StacksView({
                     key={ag}
                     type="button"
                     onClick={() => onBundleAgentChange(ag)}
-                    className={`pressable rounded-full px-4 py-2 text-sm font-medium transition-colors ${
+                    className={`pressable relative rounded-full px-4 py-1.5 text-sm font-medium transition-colors ${
                       active
-                        ? "bg-[var(--color-accent-tint)] text-[var(--color-accent-ink)]"
-                        : "bg-[var(--color-bg-subtle)] text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                        ? "text-[var(--color-accent-ink)]"
+                        : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
                     }`}
                   >
-                    {AGENT_META[ag].label}
+                    {active && (
+                      <motion.span
+                        layoutId="stack-agent-pill"
+                        transition={TAB_SPRING}
+                        className="absolute inset-0 -z-10 rounded-full bg-[var(--color-accent-tint)]"
+                      />
+                    )}
+                    {AGENT_META[ag].short}
                   </button>
                 );
               })}
             </div>
           </section>
 
-          {/* 2. Fill Variables */}
-          {composed && composed.variables.length > 0 && (
-            <section className="space-y-4">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="type-h3 text-[var(--color-text-primary)]">
-                  Fill in the blanks
-                </h2>
-                {promptSidecar && promptSidecar.cases.length > 0 && (
-                  <select
-                    defaultValue=""
-                    onChange={(e) => {
-                      const found = promptSidecar.cases.find((c) => c.id === e.target.value);
-                      if (found) onApplyVariableCase(found.values);
-                    }}
-                    aria-label="Load saved example"
-                    className="rounded-full bg-[var(--color-bg-subtle)] px-3.5 py-1.5 type-caption text-[var(--color-text-secondary)] outline-none"
-                  >
-                    <option value="">Load saved example</option>
-                    {promptSidecar.cases.map((c) => (
-                      <option key={c.id} value={c.id}>
-                        {c.name}
-                      </option>
-                    ))}
-                  </select>
-                )}
-              </div>
+          {/* Prompt + Skills + Rules */}
+          <section className="space-y-3">
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="type-h3 text-[var(--color-text-primary)]">Files</h2>
+              {promptsList.length > 0 && (
+                <select
+                  value={basePromptEntry?.id ?? ""}
+                  onChange={(e) => e.target.value && onSelectCustomPrompt(e.target.value)}
+                  aria-label="Prompt file"
+                  className="rounded-full bg-[var(--color-bg-surface)] px-3.5 py-1.5 font-mono type-caption text-[var(--color-text-primary)] outline-none"
+                >
+                  {promptsList.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.title}
+                    </option>
+                  ))}
+                </select>
+              )}
+            </div>
 
-              <div className="space-y-4">
-                {composed.variables.map((varName) => (
-                  <div key={varName} className="space-y-1.5">
-                    <label className="block font-mono type-caption font-medium text-[var(--color-text-secondary)]">
-                      {varName}
-                    </label>
-                    <textarea
-                      rows={2}
-                      value={variableValues[varName] ?? ""}
-                      onChange={(e) => onVariableChange(varName, e.target.value)}
-                      placeholder={`Enter ${varName}...`}
-                      className="w-full rounded-xl bg-[var(--color-bg-surface)] px-4 py-3 font-mono text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-tertiary)] outline-none"
-                    />
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          {/* 3. Included Files */}
-          <section className="space-y-4">
-            <h2 className="type-h3 text-[var(--color-text-primary)]">
-              Included skills and rules
-            </h2>
             <div className="space-y-2">
               {skillsList.map((skill) => {
                 const checked = attachedSkillIds.includes(skill.id);
                 return (
                   <label
                     key={skill.id}
-                    className="flex cursor-pointer items-center justify-between rounded-xl bg-[var(--color-bg-surface)] px-4 py-3 text-sm hover:bg-[var(--color-bg-subtle)]"
+                    className="flex cursor-pointer items-center justify-between rounded-xl bg-[var(--color-bg-surface)] px-4 py-3 text-sm transition-colors hover:bg-[var(--color-bg-subtle)]"
                   >
                     <span className="flex items-center gap-3">
                       <input
@@ -361,7 +346,7 @@ export function StacksView({
                 return (
                   <label
                     key={rule.id}
-                    className="flex cursor-pointer items-center justify-between rounded-xl bg-[var(--color-bg-surface)] px-4 py-3 text-sm hover:bg-[var(--color-bg-subtle)]"
+                    className="flex cursor-pointer items-center justify-between rounded-xl bg-[var(--color-bg-surface)] px-4 py-3 text-sm transition-colors hover:bg-[var(--color-bg-subtle)]"
                   >
                     <span className="flex items-center gap-3">
                       <input
@@ -382,66 +367,96 @@ export function StacksView({
               })}
             </div>
           </section>
+
+          {/* Variables */}
+          {composed && composed.variables.length > 0 && (
+            <section className="space-y-3">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="type-h3 text-[var(--color-text-primary)]">Inputs</h2>
+                {promptSidecar && promptSidecar.cases.length > 0 && (
+                  <select
+                    defaultValue=""
+                    onChange={(e) => {
+                      const found = promptSidecar.cases.find((c) => c.id === e.target.value);
+                      if (found) onApplyVariableCase(found.values);
+                    }}
+                    aria-label="Load example"
+                    className="rounded-full bg-[var(--color-bg-subtle)] px-3 py-1.5 type-caption text-[var(--color-text-secondary)] outline-none"
+                  >
+                    <option value="">Examples</option>
+                    {promptSidecar.cases.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </select>
+                )}
+              </div>
+
+              <div className="space-y-3">
+                {composed.variables.map((varName) => (
+                  <div key={varName} className="space-y-1">
+                    <label className="block font-mono type-caption text-[var(--color-text-secondary)]">
+                      {varName}
+                    </label>
+                    <textarea
+                      rows={2}
+                      value={variableValues[varName] ?? ""}
+                      onChange={(e) => onVariableChange(varName, e.target.value)}
+                      className="w-full rounded-xl bg-[var(--color-bg-surface)] px-4 py-2.5 font-mono text-sm text-[var(--color-text-primary)] outline-none"
+                    />
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
         </div>
 
-        {/* Right: Copy Summary + Past Run Receipts */}
+        {/* Right: Actions + Past Runs */}
         <div className="space-y-8 lg:col-span-5">
-          <section className="space-y-5 rounded-2xl bg-[var(--color-bg-surface)] p-6">
-            <div>
-              <div className="type-figure text-[var(--color-text-primary)]">
-                {composed ? composed.combinedTokens.toLocaleString() : 0} tokens
-              </div>
-              <p className="type-caption mt-1 text-[var(--color-text-secondary)]">
-                Ready for {AGENT_META[bundleAgent].label}
-              </p>
+          <section className="space-y-4 rounded-2xl bg-[var(--color-bg-surface)] p-6">
+            {/* Short vs Full sliding switch */}
+            <div className="grid grid-cols-2 gap-1 rounded-full bg-[var(--color-bg-canvas)] p-1">
+              {(
+                [
+                  { id: "reference", label: "Short" },
+                  { id: "inline", label: "Full" },
+                ] as const
+              ).map((m) => {
+                const active = dispatchMode === m.id;
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => onDispatchModeChange(m.id)}
+                    className={`pressable relative rounded-full py-2 text-sm font-medium transition-colors ${
+                      active
+                        ? "text-[var(--color-accent-ink)]"
+                        : "text-[var(--color-text-secondary)]"
+                    }`}
+                  >
+                    {active && (
+                      <motion.span
+                        layoutId="stack-mode-pill"
+                        transition={TAB_SPRING}
+                        className="absolute inset-0 -z-10 rounded-full bg-[var(--color-accent-tint)]"
+                      />
+                    )}
+                    {m.label}
+                  </button>
+                );
+              })}
             </div>
 
-            {/* Short vs Full paste mode */}
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button"
-                onClick={() => onDispatchModeChange("reference")}
-                className={`pressable rounded-xl px-3.5 py-2.5 text-left transition-colors ${
-                  dispatchMode === "reference"
-                    ? "bg-[var(--color-accent-tint)] text-[var(--color-accent-ink)]"
-                    : "bg-[var(--color-bg-canvas)] text-[var(--color-text-secondary)]"
-                }`}
-              >
-                <div className="text-sm font-medium">Short</div>
-                <div className="type-caption opacity-80">Links to files</div>
-              </button>
-              <button
-                type="button"
-                onClick={() => onDispatchModeChange("inline")}
-                className={`pressable rounded-xl px-3.5 py-2.5 text-left transition-colors ${
-                  dispatchMode === "inline"
-                    ? "bg-[var(--color-accent-tint)] text-[var(--color-accent-ink)]"
-                    : "bg-[var(--color-bg-canvas)] text-[var(--color-text-secondary)]"
-                }`}
-              >
-                <div className="text-sm font-medium">Full</div>
-                <div className="type-caption opacity-80">Paste anywhere</div>
-              </button>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex items-center gap-2">
               <button
                 type="button"
                 onClick={handleCopy}
                 disabled={!composed}
                 className="pressable btn-primary inline-flex flex-1 items-center justify-center gap-2 rounded-full px-5 py-2.5 text-sm font-medium disabled:opacity-40"
               >
-                {copied ? (
-                  <>
-                    <Check className="h-4 w-4" strokeWidth={2} />
-                    Copied to clipboard
-                  </>
-                ) : (
-                  <>
-                    <ClipboardCopy className="h-4 w-4" strokeWidth={1.75} />
-                    Copy Stack
-                  </>
-                )}
+                <AnimatedCopyIcon copied={copied} />
+                <span>{copied ? "Copied" : "Copy Stack"}</span>
               </button>
 
               <button
@@ -450,18 +465,29 @@ export function StacksView({
                 className="pressable btn-secondary inline-flex items-center gap-1.5 rounded-full py-2.5 ps-3.5 pe-4 text-sm font-medium"
               >
                 <ReceiptText className="h-4 w-4" strokeWidth={1.75} />
-                Log Run
+                Log
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => void onSaveStackToProject()}
-              className="pressable btn-secondary inline-flex w-full items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium"
-            >
-              <Save className="h-4 w-4" strokeWidth={1.75} />
-              Save files to {activeProjectName}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => void onSaveStackToProject()}
+                className="pressable btn-secondary inline-flex flex-1 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-medium"
+              >
+                <Save className="h-4 w-4" strokeWidth={1.75} />
+                Save to {activeProjectName}
+              </button>
+              {onExportStackCard && (
+                <button
+                  type="button"
+                  onClick={onExportStackCard}
+                  className="pressable btn-secondary rounded-full px-4 py-2 text-sm font-medium"
+                >
+                  Card
+                </button>
+              )}
+            </div>
 
             {composed && (
               <div>
@@ -470,10 +496,10 @@ export function StacksView({
                   onClick={() => setShowPreview((v) => !v)}
                   className="type-caption font-medium text-[var(--color-accent-ink)] hover:underline"
                 >
-                  {showPreview ? "Hide preview" : "Preview what gets copied"}
+                  {showPreview ? "Hide output" : "Preview output"}
                 </button>
                 {showPreview && (
-                  <pre className="mt-3 max-h-60 overflow-auto rounded-xl bg-[var(--color-bg-canvas)] p-4 font-mono type-caption leading-relaxed text-[var(--color-text-secondary)] whitespace-pre-wrap break-words">
+                  <pre className="mt-3 max-h-56 overflow-auto rounded-xl bg-[var(--color-bg-canvas)] p-4 font-mono type-caption leading-relaxed text-[var(--color-text-secondary)] whitespace-pre-wrap break-words">
                     {composed.renderedText}
                   </pre>
                 )}
@@ -481,41 +507,36 @@ export function StacksView({
             )}
           </section>
 
-          {/* Past Run Receipts */}
-          <section className="space-y-4">
-            <h2 className="type-h3 text-[var(--color-text-primary)]">Past runs</h2>
-            {receipts.length === 0 ? (
-              <p className="type-note text-[var(--color-text-secondary)]">
-                No logged runs yet. Copy a stack and save a receipt to remember what worked.
-              </p>
-            ) : (
-              <div className="space-y-3">
-                {receipts.slice(0, 6).map((rec) => (
-                  <div
-                    key={rec.id}
-                    className="space-y-2 rounded-2xl bg-[var(--color-bg-surface)] p-4"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        <ReceiptAgentPill agent={rec.agent} />
-                        {rec.model_label && (
-                          <span className="font-mono type-caption text-[var(--color-text-tertiary)]">
-                            {rec.model_label}
-                          </span>
-                        )}
-                      </div>
-                      <OutcomeBadge outcome={rec.outcome} />
-                    </div>
-                    <p className="type-note text-[var(--color-text-primary)]">
-                      {rec.note}
-                    </p>
-                    <p className="font-mono type-caption text-[var(--color-text-tertiary)] tabular-nums">
-                      {rec.combined_tokens_est} tokens saved on {formatTimestamp(rec.created_at)}
-                    </p>
+          {composed && (
+            <LocalTestPanel
+              mode={mode}
+              sessionToken={sessionToken}
+              config={config}
+              renderedPrompt={composed.renderedText}
+              entryId={basePromptEntry?.id}
+              onLogLocalReceipt={onLogLocalReceipt}
+            />
+          )}
+
+          <section className="space-y-3">
+            <h2 className="type-h3 text-[var(--color-text-primary)]">Runs</h2>
+            <div className="space-y-2.5">
+              {receipts.slice(0, 5).map((rec) => (
+                <div
+                  key={rec.id}
+                  className="space-y-1.5 rounded-2xl bg-[var(--color-bg-surface)] p-4"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <ReceiptAgentPill agent={rec.agent} />
+                    <OutcomeBadge outcome={rec.outcome} />
                   </div>
-                ))}
-              </div>
-            )}
+                  <p className="type-note text-[var(--color-text-primary)]">{rec.note}</p>
+                  <p className="font-mono type-caption text-[var(--color-text-tertiary)] tabular-nums">
+                    {rec.combined_tokens_est} tok {formatTimestamp(rec.created_at)}
+                  </p>
+                </div>
+              ))}
+            </div>
           </section>
         </div>
       </div>
