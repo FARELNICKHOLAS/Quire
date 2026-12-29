@@ -391,7 +391,7 @@ describe("Quire universal full-control MCP connector", () => {
     );
 
     await done;
-    expect((responses[0].result as { serverInfo: { version: string } }).serverInfo.version).toBe("0.2.0");
+    expect((responses[0].result as { serverInfo: { version: string } }).serverInfo.version).toBe("1.0.0");
     expect((responses[1].result as { tools: unknown[] }).tools.length).toBe(MCP_TOOLS.length);
   });
 });
