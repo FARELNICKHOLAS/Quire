@@ -118,7 +118,7 @@
   transition: none !important;
 }
 
-/* Feathered diagonal theme transition (from newest_portfolio) */
+/* Smooth GPU radial View Transition for dark/light theme switch */
 @media (prefers-reduced-motion: no-preference) {
   ::view-transition-old(root),
   ::view-transition-new(root) {
@@ -132,20 +132,6 @@
 
   ::view-transition-new(root) {
     z-index: 2;
-    mask-size: 320% 320%;
-    -webkit-mask-size: 320% 320%;
-    mask-repeat: no-repeat;
-    -webkit-mask-repeat: no-repeat;
-  }
-
-  html[data-theme-dir="to-dark"]::view-transition-new(root) {
-    mask-image: linear-gradient(225deg, #000 0%, #000 36%, transparent 56%, transparent 100%);
-    -webkit-mask-image: linear-gradient(225deg, #000 0%, #000 36%, transparent 56%, transparent 100%);
-  }
-
-  html[data-theme-dir="to-light"]::view-transition-new(root) {
-    mask-image: linear-gradient(45deg, #000 0%, #000 36%, transparent 56%, transparent 100%);
-    -webkit-mask-image: linear-gradient(45deg, #000 0%, #000 36%, transparent 56%, transparent 100%);
   }
 }
 
