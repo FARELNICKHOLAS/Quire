@@ -185,7 +185,7 @@ export function McpConnectPanel({
             fontSize="11.5"
             fontFamily="var(--font-sans)"
           >
-            17 tools  full read + write
+            18 tools  full read + write
           </text>
 
           {/* Right: 4 Connected AI Tools */}
@@ -260,7 +260,7 @@ export function McpConnectPanel({
           },
           {
             title: "Sync & Health",
-            tools: ["sync_target", "run_health_audit"],
+            tools: ["sync_target", "scan_project", "run_health_audit"],
           },
         ].map((group) => (
           <div
