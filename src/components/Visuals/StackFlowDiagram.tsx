@@ -1,5 +1,6 @@
 import { motion } from "framer-motion";
 import { AGENT_META, type AgentTarget, type DispatchMode } from "../../adapters/types";
+import { AgentLogoSvgNode } from "../shared/AgentLogo";
 
 interface StackFlowDiagramProps {
   promptName: string;
@@ -265,10 +266,16 @@ export function StackFlowDiagram({
             stroke="var(--color-accent-solid)"
             strokeWidth="1.25"
           />
+          <AgentLogoSvgNode
+            agent={targetAgent}
+            x={684}
+            y={82}
+            size={20}
+            color="var(--color-accent-ink)"
+          />
           <text
-            x="764"
-            y="93"
-            textAnchor="middle"
+            x="714"
+            y="94"
             fill="var(--color-accent-ink)"
             fontSize="15"
             fontWeight="600"
@@ -277,14 +284,13 @@ export function StackFlowDiagram({
             {targetLabel}
           </text>
           <text
-            x="764"
+            x="714"
             y="113"
-            textAnchor="middle"
             fill="var(--color-text-secondary)"
             fontSize="12"
             fontFamily="var(--font-sans)"
           >
-            Ready to paste
+            Ready to use
           </text>
         </motion.g>
       </svg>
