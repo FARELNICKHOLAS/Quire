@@ -2356,6 +2356,155 @@ async function unlinkEntryTarget(vaultRoot, entryId, target, scope = "project") 
   const statuses = await inspectEntryTargets(vaultRoot, entryId, kind, config, scope);
   return statuses.find((s) => s.target === target);
 }
+var MAX_SCAN_FILE_BYTES = 120 * 1024;
+async function collectMarkdownInSubdir(rootDir, subDir, maxDepth = 3) {
+  const start = path2.join(rootDir, ...subDir.split("/"));
+  const out = [];
+  async function walk(curr, depth) {
+    let items;
+    try {
+      items = await fs2.readdir(curr, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const ent of items) {
+      if (ent.name === "node_modules" || ent.name === ".git" || ent.name === "dist") continue;
+      const full = path2.join(curr, ent.name);
+      if (ent.isDirectory()) {
+        if (depth < maxDepth) await walk(full, depth + 1);
+      } else if (ent.isFile() && /\.(md|mdc)$/i.test(ent.name)) {
+        out.push(path2.relative(rootDir, full).replace(/\\/g, "/"));
+      }
+    }
+  }
+  await walk(start, 0);
+  return out;
+}
+function classifyProjectFile(relPath) {
+  const lower = relPath.toLowerCase();
+  if (lower.startsWith(".claude/skills/")) return { kind: "skill", tool: "claude" };
+  if (lower.startsWith(".agents/skills/")) return { kind: "skill", tool: "codex" };
+  if (lower.startsWith(".agent/skills/")) return { kind: "skill", tool: "agy" };
+  if (lower.startsWith(".cursor/skills/")) return { kind: "skill", tool: "cursor" };
+  if (lower.startsWith(".claude/commands/")) return { kind: "prompt", tool: "claude" };
+  if (lower.startsWith(".agents/prompts/")) return { kind: "prompt", tool: "codex" };
+  if (lower.startsWith(".agent/workflows/")) return { kind: "prompt", tool: "agy" };
+  if (lower.startsWith(".cursor/prompts/")) return { kind: "prompt", tool: "cursor" };
+  if (lower.startsWith(".cursor/rules/") || lower.endsWith(".mdc")) {
+    return { kind: "rule", tool: "cursor" };
+  }
+  if (lower.startsWith(".claude/rules/") || lower === "claude.md") {
+    return { kind: "rule", tool: "claude" };
+  }
+  if (lower === "agents.md") return { kind: "rule", tool: "codex" };
+  if (lower.startsWith(".agent/rules/") || lower === "gemini.md") {
+    return { kind: "rule", tool: "agy" };
+  }
+  return { kind: "doc", tool: "shared" };
+}
+async function scanProjectDirectory(vaultRoot, projectDirOverride) {
+  const config = await readConfig(vaultRoot);
+  const rawDir = (projectDirOverride?.trim() || config.active_project_dir || process.cwd()).trim();
+  if (!rawDir || rawDir.includes("\0") || rawDir.includes("..")) {
+    throw new Error("Invalid project directory path");
+  }
+  const realRoot = await fs2.realpath(path2.resolve(rawDir));
+  const stat = await fs2.stat(realRoot);
+  if (!stat.isDirectory()) {
+    throw new Error(`Not a directory: ${realRoot}`);
+  }
+  const agentDirs = [
+    ".claude/skills",
+    ".claude/commands",
+    ".claude/rules",
+    ".agents/skills",
+    ".agents/prompts",
+    ".agent/skills",
+    ".agent/rules",
+    ".agent/workflows",
+    ".cursor/skills",
+    ".cursor/rules",
+    ".cursor/prompts"
+  ];
+  const nestedLists = await Promise.all(
+    agentDirs.map((sub) => collectMarkdownInSubdir(realRoot, sub, 3))
+  );
+  const rootFiles = [];
+  try {
+    const topItems = await fs2.readdir(realRoot, { withFileTypes: true });
+    for (const ent of topItems) {
+      if (ent.isFile() && /\.(md|mdc)$/i.test(ent.name)) {
+        rootFiles.push(ent.name);
+      }
+    }
+  } catch {
+  }
+  const relSet = /* @__PURE__ */ new Set([...nestedLists.flat(), ...rootFiles]);
+  const orderedRels = [...relSet].filter((rel) => {
+    const lower = rel.toLowerCase();
+    if (lower.includes("/skills/")) {
+      const parts = rel.split("/");
+      return parts.length <= 4 && (lower.endsWith("/skill.md") || parts.length === 3);
+    }
+    return true;
+  }).sort((a, b) => a.localeCompare(b));
+  const vaultRefs = await listVaultEntryRefs(vaultRoot);
+  const vaultTitleSet = new Set(vaultRefs.map((v) => v.title.toLowerCase()));
+  const files = [];
+  for (const relPath of orderedRels) {
+    try {
+      const abs = await resolveContainedPath(realRoot, relPath);
+      const st = await fs2.stat(abs);
+      if (st.size > MAX_SCAN_FILE_BYTES) continue;
+      const content = await fs2.readFile(abs, "utf8");
+      const { kind, tool } = classifyProjectFile(relPath);
+      const parsed = parseFrontmatter(content);
+      const fmName = getFrontmatterString(parsed.data, "name");
+      const fmDesc = getFrontmatterString(parsed.data, "description");
+      const tokens = analyzeEntryTokens(content);
+      let title;
+      if (kind === "skill") {
+        const parts = relPath.split("/");
+        title = fmName || (parts.length >= 2 ? parts[parts.length - 2] : relPath);
+      } else {
+        title = relPath.split("/").pop() ?? relPath;
+      }
+      files.push({
+        relPath,
+        title,
+        kind,
+        tool,
+        description: fmDesc,
+        tokensTotal: tokens.total,
+        updatedAt: st.mtime.toISOString(),
+        inVault: vaultTitleSet.has(title.toLowerCase()),
+        content
+      });
+    } catch {
+    }
+  }
+  const kindOrder = {
+    skill: 0,
+    rule: 1,
+    prompt: 2,
+    doc: 3
+  };
+  files.sort((a, b) => kindOrder[a.kind] - kindOrder[b.kind] || a.title.localeCompare(b.title));
+  const displayDir = realRoot.replace(/\\/g, "/");
+  return {
+    projectDir: displayDir,
+    projectName: displayDir.split("/").filter(Boolean).pop() ?? "project",
+    scannedAt: (/* @__PURE__ */ new Date()).toISOString(),
+    counts: {
+      total: files.length,
+      skills: files.filter((f) => f.kind === "skill").length,
+      rules: files.filter((f) => f.kind === "rule").length,
+      prompts: files.filter((f) => f.kind === "prompt").length,
+      docs: files.filter((f) => f.kind === "doc").length
+    },
+    files
+  };
+}
 async function runLocalAudit(vaultRoot) {
   const [config, entries] = await Promise.all([
     readConfig(vaultRoot),
@@ -3010,6 +3159,23 @@ var MCP_TOOLS = [
         }
       },
       required: ["query"]
+    }
+  },
+  {
+    name: "scan_project",
+    description: "Scan a project directory to see every installed AI skill (SKILL.md), standing rule (CLAUDE.md, AGENTS.md, GEMINI.md, .cursor/rules/*.mdc), reusable prompt, and root Markdown file.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        project_dir: {
+          type: "string",
+          description: "Optional project directory path (defaults to Quire's active project folder)."
+        },
+        include_content: {
+          type: "boolean",
+          description: "Include full file contents in the response (default false: returns metadata + paths)."
+        }
+      }
     }
   },
   {
@@ -3808,6 +3974,30 @@ ${historical}`)
                 2
               )
             )
+          };
+        }
+        if (toolName === "scan_project") {
+          const projectDir = typeof args.project_dir === "string" ? args.project_dir : void 0;
+          const includeContent = Boolean(args.include_content);
+          const scan = await scanProjectDirectory(vaultRoot, projectDir);
+          const payload = {
+            ...scan,
+            files: scan.files.map(
+              (f) => includeContent ? f : {
+                relPath: f.relPath,
+                title: f.title,
+                kind: f.kind,
+                tool: f.tool,
+                description: f.description,
+                tokensTotal: f.tokensTotal,
+                inVault: f.inVault
+              }
+            )
+          };
+          return {
+            jsonrpc: "2.0",
+            id,
+            result: okText(JSON.stringify(payload, null, 2))
           };
         }
         if (toolName === "run_health_audit") {
