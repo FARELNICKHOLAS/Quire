@@ -2,7 +2,7 @@ import {
   QUIRE_SESSION_COOKIE,
   readCookieValue,
   verifySessionToken,
-} from "./src/core/auth-cookie";
+} from "./src/core/auth-cookie.js";
 
 export const config = {
   matcher: ["/", "/index.html", "/login", "/login/", "/_astro/:path*"],
