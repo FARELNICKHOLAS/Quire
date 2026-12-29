@@ -3,6 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "bin": {
+    "quire": "./bin/quire.mjs",
+    "quire-mcp": "./bin/quire-mcp.mjs"
+  },
   "description": "Local-first context-stack & run-receipt studio for Claude Code, Codex, Antigravity (agy), and Cursor",
   "scripts": {
     "dev": "node scripts/run-mode.mjs demo dev",
@@ -29,6 +33,7 @@
     "astro": "^5.7.10",
     "diff": "^7.0.0",
     "framer-motion": "^12.9.2",
+    "html-to-image": "^1.11.13",
     "lucide-react": "^0.503.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
