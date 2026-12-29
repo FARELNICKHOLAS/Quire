@@ -19,6 +19,9 @@ import {
   type EvidenceItem,
   type EvidenceUpload,
   type LinkState,
+  type ProjectFileKind,
+  type ProjectInstalledFile,
+  type ProjectScanResult,
   type QuireConfig,
   type Recipe,
   type Revision,
@@ -784,6 +787,261 @@ export async function unlinkEntryTarget(
 
   const statuses = await inspectEntryTargets(vaultRoot, entryId, kind, config, scope);
   return statuses.find((s) => s.target === target)!;
+}
+
+const MAX_SCAN_FILE_BYTES = 120 * 1024;
+
+async function collectMarkdownInSubdir(
+  rootDir: string,
+  subDir: string,
+  maxDepth = 3
+): Promise<string[]> {
+  const start = path.join(rootDir, ...subDir.split("/"));
+  const out: string[] = [];
+
+  async function walk(curr: string, depth: number) {
+    let items;
+    try {
+      items = await fs.readdir(curr, { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const ent of items) {
+      if (ent.name === "node_modules" || ent.name === ".git" || ent.name === "dist") continue;
+      const full = path.join(curr, ent.name);
+      if (ent.isDirectory()) {
+        if (depth < maxDepth) await walk(full, depth + 1);
+      } else if (ent.isFile() && /\.(md|mdc)$/i.test(ent.name)) {
+        out.push(path.relative(rootDir, full).replace(/\\/g, "/"));
+      }
+    }
+  }
+
+  await walk(start, 0);
+  return out;
+}
+
+function classifyProjectFile(relPath: string): {
+  kind: ProjectFileKind;
+  tool: AgentTarget | "shared";
+} {
+  const lower = relPath.toLowerCase();
+  if (lower.startsWith(".claude/skills/")) return { kind: "skill", tool: "claude" };
+  if (lower.startsWith(".agents/skills/")) return { kind: "skill", tool: "codex" };
+  if (lower.startsWith(".agent/skills/")) return { kind: "skill", tool: "agy" };
+  if (lower.startsWith(".cursor/skills/")) return { kind: "skill", tool: "cursor" };
+
+  if (lower.startsWith(".claude/commands/")) return { kind: "prompt", tool: "claude" };
+  if (lower.startsWith(".agents/prompts/")) return { kind: "prompt", tool: "codex" };
+  if (lower.startsWith(".agent/workflows/")) return { kind: "prompt", tool: "agy" };
+  if (lower.startsWith(".cursor/prompts/")) return { kind: "prompt", tool: "cursor" };
+
+  if (lower.startsWith(".cursor/rules/") || lower.endsWith(".mdc")) {
+    return { kind: "rule", tool: "cursor" };
+  }
+  if (lower.startsWith(".claude/rules/") || lower === "claude.md") {
+    return { kind: "rule", tool: "claude" };
+  }
+  if (lower === "agents.md") return { kind: "rule", tool: "codex" };
+  if (lower.startsWith(".agent/rules/") || lower === "gemini.md") {
+    return { kind: "rule", tool: "agy" };
+  }
+
+  return { kind: "doc", tool: "shared" };
+}
+
+/**
+ * Scans a project directory to discover all installed AI skills (SKILL.md),
+ * standing rules (CLAUDE.md, AGENTS.md, GEMINI.md, .cursor/rules/*.mdc),
+ * reusable commands/prompts, and root Markdown documentation files.
+ */
+export async function scanProjectDirectory(
+  vaultRoot: string,
+  projectDirOverride?: string
+): Promise<ProjectScanResult> {
+  const config = await readConfig(vaultRoot);
+  const rawDir = (projectDirOverride?.trim() || config.active_project_dir || process.cwd()).trim();
+  if (!rawDir || rawDir.includes("\0") || rawDir.includes("..")) {
+    throw new Error("Invalid project directory path");
+  }
+
+  const realRoot = await fs.realpath(path.resolve(rawDir));
+  const stat = await fs.stat(realRoot);
+  if (!stat.isDirectory()) {
+    throw new Error(`Not a directory: ${realRoot}`);
+  }
+
+  // 1. Scan well-known agent directories
+  const agentDirs = [
+    ".claude/skills",
+    ".claude/commands",
+    ".claude/rules",
+    ".agents/skills",
+    ".agents/prompts",
+    ".agent/skills",
+    ".agent/rules",
+    ".agent/workflows",
+    ".cursor/skills",
+    ".cursor/rules",
+    ".cursor/prompts",
+  ];
+  const nestedLists = await Promise.all(
+    agentDirs.map((sub) => collectMarkdownInSubdir(realRoot, sub, 3))
+  );
+
+  // 2. Scan root-level Markdown files (CLAUDE.md, AGENTS.md, GEMINI.md, README.md, BACKBONE.md, etc.)
+  const rootFiles: string[] = [];
+  try {
+    const topItems = await fs.readdir(realRoot, { withFileTypes: true });
+    for (const ent of topItems) {
+      if (ent.isFile() && /\.(md|mdc)$/i.test(ent.name)) {
+        rootFiles.push(ent.name);
+      }
+    }
+  } catch {
+    // Ignore read error
+  }
+
+  const relSet = new Set<string>([...nestedLists.flat(), ...rootFiles]);
+  // For skills directories, prefer SKILL.md entry files over auxiliary reference markdown unless standalone
+  const orderedRels = [...relSet]
+    .filter((rel) => {
+      const lower = rel.toLowerCase();
+      if (lower.includes("/skills/")) {
+        const parts = rel.split("/");
+        // Keep skills/<name>/SKILL.md or direct skills/<file>.md; skip deep sub-docs like skills/<name>/references/foo.md
+        return parts.length <= 4 && (lower.endsWith("/skill.md") || parts.length === 3);
+      }
+      return true;
+    })
+    .sort((a, b) => a.localeCompare(b));
+
+  const vaultRefs = await listVaultEntryRefs(vaultRoot);
+  const vaultTitleSet = new Set(vaultRefs.map((v) => v.title.toLowerCase()));
+
+  const files: ProjectInstalledFile[] = [];
+  for (const relPath of orderedRels) {
+    try {
+      const abs = await resolveContainedPath(realRoot, relPath);
+      const st = await fs.stat(abs);
+      if (st.size > MAX_SCAN_FILE_BYTES) continue;
+      const content = await fs.readFile(abs, "utf8");
+      const { kind, tool } = classifyProjectFile(relPath);
+      const parsed = parseFrontmatter(content);
+      const fmName = getFrontmatterString(parsed.data, "name");
+      const fmDesc = getFrontmatterString(parsed.data, "description");
+      const tokens = analyzeEntryTokens(content);
+
+      let title: string;
+      if (kind === "skill") {
+        const parts = relPath.split("/");
+        title = fmName || (parts.length >= 2 ? parts[parts.length - 2] : relPath);
+      } else {
+        title = relPath.split("/").pop() ?? relPath;
+      }
+
+      files.push({
+        relPath,
+        title,
+        kind,
+        tool,
+        description: fmDesc,
+        tokensTotal: tokens.total,
+        updatedAt: st.mtime.toISOString(),
+        inVault: vaultTitleSet.has(title.toLowerCase()),
+        content,
+      });
+    } catch {
+      // Skip unreadable or symlink-escaped files safely
+    }
+  }
+
+  const kindOrder: Record<ProjectFileKind, number> = {
+    skill: 0,
+    rule: 1,
+    prompt: 2,
+    doc: 3,
+  };
+  files.sort((a, b) => kindOrder[a.kind] - kindOrder[b.kind] || a.title.localeCompare(b.title));
+
+  const displayDir = realRoot.replace(/\\/g, "/");
+  return {
+    projectDir: displayDir,
+    projectName: displayDir.split("/").filter(Boolean).pop() ?? "project",
+    scannedAt: new Date().toISOString(),
+    counts: {
+      total: files.length,
+      skills: files.filter((f) => f.kind === "skill").length,
+      rules: files.filter((f) => f.kind === "rule").length,
+      prompts: files.filter((f) => f.kind === "prompt").length,
+      docs: files.filter((f) => f.kind === "doc").length,
+    },
+    files,
+  };
+}
+
+/**
+ * Imports an installed skill, rule, prompt, or Markdown doc from a project folder
+ * directly into Quire's vault so it can be edited, versioned, bundled, and synced.
+ */
+export async function importProjectFileToVault(
+  vaultRoot: string,
+  projectDir: string,
+  relPath: string
+): Promise<VaultEntry> {
+  if (!projectDir.trim() || projectDir.includes("\0") || projectDir.includes("..")) {
+    throw new Error("Invalid project directory");
+  }
+  const realRoot = await fs.realpath(path.resolve(projectDir));
+  const abs = await resolveContainedPath(realRoot, relPath);
+  const content = await fs.readFile(abs, "utf8");
+  const { kind, tool } = classifyProjectFile(relPath.replace(/\\/g, "/"));
+  const parsed = parseFrontmatter(content);
+  const fmName = getFrontmatterString(parsed.data, "name");
+
+  let slugSource: string;
+  if (kind === "skill") {
+    const parts = relPath.replace(/\\/g, "/").split("/");
+    slugSource = fmName || parts[parts.length - 2] || "skill";
+  } else {
+    slugSource = (relPath.replace(/\\/g, "/").split("/").pop() ?? "imported").replace(
+      /\.(md|mdc)$/i,
+      ""
+    );
+  }
+
+  const safeSlug =
+    slugSource
+      .toLowerCase()
+      .replace(/[^a-z0-9-_]+/g, "-")
+      .replace(/^-+|-+$/g, "") || "imported";
+
+  const entryKind: EntryKind = kind === "doc" ? "prompt" : kind;
+  const agentOwner: AgentTarget = tool === "shared" ? "claude" : tool;
+
+  try {
+    return await createVaultEntry(vaultRoot, {
+      kind: entryKind,
+      slug: safeSlug,
+      agentOwner,
+      content,
+    });
+  } catch (err) {
+    const code = (err as NodeJS.ErrnoException)?.code;
+    if (code === "EEXIST") {
+      // Update existing entry if already in vault
+      const relId =
+        entryKind === "skill"
+          ? `skills/${safeSlug}/SKILL.md`
+          : entryKind === "rule"
+          ? `rules/${agentOwner}/${safeSlug}${agentOwner === "cursor" ? ".mdc" : ".md"}`
+          : `prompts/${safeSlug}.md`;
+      await writeVaultEntry(vaultRoot, relId, content);
+      const entries = await listVaultEntries(vaultRoot);
+      return entries.find((e) => e.id === relId)!;
+    }
+    throw err;
+  }
 }
 
 export async function runLocalAudit(vaultRoot: string): Promise<AuditReport> {
