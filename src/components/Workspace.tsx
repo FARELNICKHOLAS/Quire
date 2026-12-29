@@ -900,6 +900,22 @@ export function Workspace({
             }}
             onSelectProjectDir={handleSelectProjectDir}
             onAddProjectDir={handleSelectProjectDir}
+            onScanProject={async (dir) => {
+              if (!adapter.scanProject) {
+                throw new Error("Project folder scan is not available");
+              }
+              return adapter.scanProject(dir);
+            }}
+            onImportProjectFile={async (dir, relPath) => {
+              if (!adapter.importProjectFile) return;
+              const imported = await adapter.importProjectFile(dir, relPath);
+              await refreshVault();
+              showToast(`Imported ${imported.title} into Library`, "Open", () => {
+                setSelectedEntryId(imported.id);
+                setActiveSpace("library");
+                setLibraryTab("write");
+              });
+            }}
             onSyncTarget={handleSyncClick}
             onUnlinkTarget={handleUnlink}
             onOpenEntry={(id) => {
