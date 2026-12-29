@@ -1,8 +1,9 @@
 import { useMemo, useRef, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { toPng } from "html-to-image";
 import { Check, Copy, Download, X } from "lucide-react";
 import { AgentLogo } from "../shared/AgentLogo";
+import { APPLE_SPRING } from "../shared/ApplePopup";
 import { QuireMark } from "../shared/QuireLogo";
 import { AGENT_META, type AgentTarget } from "../../adapters/types";
 import {
@@ -179,6 +180,8 @@ export function CardExporterModal({
     }
   }
 
+  const reduced = useReducedMotion();
+
   return (
     <AnimatePresence>
       {open && (
@@ -186,17 +189,28 @@ export function CardExporterModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.14 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4"
+          transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-md"
           onMouseDown={onClose}
         >
           <motion.div
-            initial={{ opacity: 0, transform: "scale(0.96)" }}
-            animate={{ opacity: 1, transform: "scale(1)" }}
-            exit={{ opacity: 0, transform: "scale(0.96)" }}
-            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
-            className="scroll-contain max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-2xl bg-[var(--color-bg-elevated)] p-6"
-            style={{ boxShadow: "var(--shadow-dialog)" }}
+            initial={
+              reduced
+                ? { opacity: 0 }
+                : { opacity: 0, scale: 0.94, y: 14, filter: "blur(5px)" }
+            }
+            animate={
+              reduced
+                ? { opacity: 1 }
+                : { opacity: 1, scale: 1, y: 0, filter: "blur(0px)" }
+            }
+            exit={
+              reduced
+                ? { opacity: 0 }
+                : { opacity: 0, scale: 0.98, y: 6, filter: "blur(2px)" }
+            }
+            transition={reduced ? { duration: 0.14 } : APPLE_SPRING}
+            className="apple-dialog-glass scroll-contain max-h-[90vh] w-full max-w-3xl overflow-y-auto rounded-[24px] p-6"
             onMouseDown={(e) => e.stopPropagation()}
             role="dialog"
             aria-label="Export shareable card"
