@@ -164,7 +164,7 @@ export function McpConnectPanel({
             fontSize="12"
             fontFamily="var(--font-mono)"
           >
-            get_entry  get_stack
+            read  create  edit  snapshot
           </text>
           <text
             x="36"
@@ -173,7 +173,7 @@ export function McpConnectPanel({
             fontSize="12"
             fontFamily="var(--font-mono)"
           >
-            list_library  log_receipt
+            proof  notes  stacks  sync
           </text>
           <text
             x="36"
@@ -182,7 +182,7 @@ export function McpConnectPanel({
             fontSize="11.5"
             fontFamily="var(--font-sans)"
           >
-            Zero copy-paste
+            17 tools  full read + write
           </text>
 
           {/* Right: 4 Connected AI Tools */}
@@ -230,6 +230,47 @@ export function McpConnectPanel({
             );
           })}
         </svg>
+      </div>
+
+      {/* Compact Agent Tool Surface (17 full read + write MCP tools) */}
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        {[
+          {
+            title: "Files & Git",
+            tools: ["list_library", "get_entry", "create_entry", "update_entry", "save_snapshot", "list_revisions"],
+          },
+          {
+            title: "Proof & Memory",
+            tools: ["add_proof", "list_proof", "add_note", "save_test_case", "get_sidecar"],
+          },
+          {
+            title: "Stacks & Runs",
+            tools: ["get_stack", "save_stack", "log_receipt", "list_receipts"],
+          },
+          {
+            title: "Sync & Health",
+            tools: ["sync_target", "run_health_audit"],
+          },
+        ].map((group) => (
+          <div
+            key={group.title}
+            className="rounded-2xl bg-[var(--color-bg-surface)] px-4 py-3.5"
+          >
+            <p className="mb-2 text-sm font-medium text-[var(--color-text-primary)]">
+              {group.title}
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              {group.tools.map((t) => (
+                <span
+                  key={t}
+                  className="rounded-md bg-[var(--color-bg-canvas)] px-2 py-0.5 font-mono text-xs text-[var(--color-text-secondary)]"
+                >
+                  {t}
+                </span>
+              ))}
+            </div>
+          </div>
+        ))}
       </div>
 
       {/* 4 Tool Connector Cards */}
