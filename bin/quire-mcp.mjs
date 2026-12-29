@@ -2732,7 +2732,7 @@ function getRecipeRuleIds(recipe, agent) {
 // src/server/mcp-core.ts
 var SERVER_INFO = {
   name: "quire",
-  version: "0.2.0"
+  version: "1.0.0"
 };
 var PROTOCOL_VERSION = "2024-11-05";
 var SERVER_INSTRUCTIONS = "Quire is the user's local-first Markdown library for AI skills (SKILL.md), standing rules (CLAUDE.md, AGENTS.md, agy rules, Cursor .mdc), prompts, composed stacks, before/after proofs, pinned notes, saved variable cases, and SHA-pinned run receipts. Use these tools to read AND update anything inside Quire directly \u2014 creating or editing skills/rules/prompts, saving Git snapshots, attaching before/after proof, pinning commit notes, saving variable test cases, composing stacks, logging receipts, syncing files into project/global agent folders, and running deterministic health audits.";
